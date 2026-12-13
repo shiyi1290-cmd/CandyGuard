@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>糖果守护 · CandyGuard 3.2.1</title>
+  <title>糖果守护 · CandyGuard 3.2.4</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
@@ -19,7 +19,7 @@
           <path d="m17.5 22 3 3 6-6" stroke="#126751" stroke-width="2.5" fill="none"/>
         </g>
       </svg>
-      <strong>糖果守护</strong><span>CandyGuard 3.2.1</span>
+      <strong>糖果守护</strong><span>CandyGuard 3.2.4</span>
     </div>
     <div class="actions">
       <span id="conn" role="status">正在连接 Cockpit</span>
@@ -205,7 +205,9 @@
   <ol>
     <li>保持原版 Cockpit 和 API 服务运行。「立即检测」只跑一轮，不开启或推迟定时任务；「开启自动检测」按设定周期运行。两者都会先列出检测名单和预计请求次数，无需手建任务或另填 Key。</li>
     <li>「检测设置」可选 1 路串行或 2 路并发。2 路会同时向 Cockpit 提交两个不同账号的任务，实际执行时间取决于 Cockpit 调度和服务端响应。进度条显示收到的结果数，判分详情见「检测记录」。</li>
-    <li>并发请求更集中，可能触发限流。遇到 HTTP 429 会取消本轮剩余安排、暂停新检测 30 分钟，不自动重试，也不算答错。已发出的请求可能仍会完成。单次异常不能用来判断账号被封或模型能力下降。</li>
+    <li>「剩余额度」只显示短周期和周剩余百分比。自动检测和立即检测都只读 Cockpit 本地缓存，不额外联网。缺少数据或已过重置时间显示「—」，不等于 0%。</li>
+    <li>「上次结果」显示正确、错误或未判定。点「错误」核对答案，点「未判定」查看脱敏后的报错或异常原因。也可在「检测记录」点异常结果或「详情」。</li>
+    <li>HTTP 429 可能与额度或请求频率有关。遇到 HTTP 429 会取消本轮剩余安排、暂停新检测 30 分钟，不自动重试，也不算答错。已发出的请求可能仍会完成。单次异常不能用来判断账号被封或模型能力下降。</li>
     <li>默认只监测，不自动移出或加回。点「切换处理方式」可选择「自动移出 · 恢复后加回」。若未开启自动检测，立即检测只监测；若已开启，则沿用当前模式。</li>
     <li>自动检测中首次明确答错后，最早 5 分钟再测，当前轮尚未结束时需等待。过早的单次检测不作为复测依据。自动移出还要求再次明确答错、有可用备用账号且该账号未受保护。传输异常、格式错误不算答错。</li>
     <li>自动移出的成员会按 30 分钟、1 小时、2 小时、4 小时的间隔复测。通过后加回并观察 2 小时，观察期内再次答错可能直接移出。手动「移出 API」的成员只可手动加回，不会自动复测或恢复。移出不删除账号，加回后成员顺序或单号策略可能变化。</li>
@@ -222,8 +224,13 @@
 </dialog>
 <dialog id="evidence" aria-labelledby="evidenceTitle">
   <h2 id="evidenceTitle">检测详情</h2>
+  <section id="diagnosis" role="status" hidden>
+    <h3 id="diagnosisTitle"></h3>
+    <p id="diagnosisMessage" dir="auto"></p>
+    <p id="diagnosisNote"></p>
+  </section>
   <dl id="details"></dl>
-  <p>单次答错不代表模型整体能力下降。</p>
+  <p id="evidenceNote" hidden></p>
   <div class="foot"><button data-close class="primary">关闭</button></div>
 </dialog>
 <dialog id="diagnostics" aria-labelledby="diagnosticsTitle">

@@ -20,7 +20,7 @@ const statusText = {
 };
 let data, timer, requestNumber = 0, pendingAction = '', connected = false, refreshing = false;
 let snapshotTime = 0, memberKey = '', logKey = '', submitted = false;
-let settingsAtOpen = '', preview = null, previewNumber = 0;
+let settingsAtOpen = '', preview = null, previewNumber = 0, evidenceNumber = 0;
 let pollTimer, syncWatch = null;
 const put = (id, value) => { $(id).textContent = value; };
 const element = (tag, value, cls) => {
@@ -137,7 +137,7 @@ async function refresh(action = 'view', extra = {}, errorBox = 'actionError') {
   try {
     const v = await api(action, extra);
     if (seq !== requestNumber) return false;
-    if (!v?.Settings || !v.Automation || !validConcurrency(v.Settings.Concurrency)) throw Error('未识别并发设置，请确认已运行 3.2.1 版守护。');
+    if (!v?.Settings || !v.Automation || !validConcurrency(v.Settings.Concurrency)) throw Error('未识别并发设置，请确认已运行 3.2.4 版守护。');
     if ((action==='save' || action==='start') && v.Settings.Concurrency!==extra.Settings.Concurrency) {
       throw Error('并发设置未核实，请先查看当前状态，不要重复提交。');
     }
@@ -184,6 +184,7 @@ async function refresh(action = 'view', extra = {}, errorBox = 'actionError') {
 function viewDelay() {
   if (syncWatch) return 1000;
   if (!connected || !data?.Online || busy() || inFlight() || data.Running) return 4000;
+  if (Object.values(data.Quota || {}).some(q => q.Loading)) return 1000;
   const next = cooling() ? data.CooldownUntil : enabled() ? data.Automation.NextAt : 0;
   const seconds=next-now();
   return seconds>0 ? Math.min(30000,(seconds+1)*1000) : 30000;
@@ -341,7 +342,7 @@ function render() {
     a.Enabled ? '覆盖 '+(a.Count ?? bg.Matched ?? 0)+' 人 · 常规约 '+(a.Daily ?? '—')+' 次/天，复测和立即检测另计。' :
     a.InFlight ? '本次检测结束后不会自动继续。' :
     candidates+' 个可检测账号 · 完整一轮预计 '+candidates+' 次。');
-  warn('cooldown',cooling() ? '收到 HTTP 429，本轮未发出的检测已取消，不自动重试，也不算答错。暂停新检测至 '+
+  warn('cooldown',cooling() ? '收到 HTTP 429，可能与额度或请求频率有关，请核对剩余额度。本轮剩余检测已取消，不自动重试，也不算答错。暂停新检测至 '+
     stamp(data.CooldownUntil)+'。'+(a.Enabled ? '之后按原计划执行。可随时停止自动检测。' : '自动检测未开启。') : '');
   const reasons = new Set([data.Warning, data.SyncError].filter(Boolean));
   if (a.Message && !a.InFlight && (issue || a.Incomplete || a.Stage==='incomplete') && !(cooling() && a.Message.includes('429'))) reasons.add(a.Message);
@@ -481,11 +482,68 @@ async function memberAction(type, m) {
   }
   toast(member.Name+(remove ? ' 已从 API 服务移出。' : ' 已加回 API 服务。'));
 }
+// The account list shows the two balances only. Use reset times to avoid
+// presenting an expired value as a current zero.
+function quotaPeriod(w, fallback) {
+  const mins = w?.WindowMinutes;
+  if (!Number.isInteger(mins) || mins <= 0) return fallback;
+  if (mins === 10080) return '周';
+  if (mins % 1440 === 0) return (mins / 1440) + '天';
+  if (mins % 60 === 0) return (mins / 60) + '小时';
+  return mins + '分钟';
+}
+
+function quotaCell(m) {
+  const q = data.Quota?.[m.ID];
+  if (!q?.Hourly && !q?.Weekly) return element('span', '—', 'quotaMuted');
+  const box = element('span', null, 'quotaCell');
+  const stale = q.Stale || !q.UpdatedAt || !data.Online;
+  for (const [w, fallback] of [[q.Hourly,'短期'], [q.Weekly,'周']]) {
+    const pct = w?.RemainingPercent;
+    const valid = Number.isInteger(pct) && pct >= 0 && pct <= 100 &&
+      !(w.ResetAt > 0 && w.ResetAt <= now());
+    const part = element('span', quotaPeriod(w, fallback)+' ');
+    const tone = !valid || stale ? 'quotaMuted' : pct === 0 ? 'quotaEmpty' : '';
+    part.append(element('b', valid ? pct+'%' : '—', tone));
+    box.append(part);
+  }
+  return box;
+}
+
+function memberRecords(list) {
+  const members = new Map(list.map(m => [m.ID, m]));
+  const records = new Map();
+  // History is newest first. Missing replies have a log entry but no LastCheck.
+  for (const h of data.History) {
+    const m = members.get(h.ID);
+    if (!m || records.has(h.ID) || h.Result === '手动') continue;
+    const missed = h.Result === '未判定' && h.At > (m.LastCheck || 0) && h.At * 1000 >= (m.EpochMS || 0);
+    if (missed || (m.LastCheck && h.At === m.LastCheck && h.Result === m.LastResult)) records.set(h.ID, h);
+  }
+  return records;
+}
+function resultLink(label, cls, h, missing = false) {
+  const b = action(label, () => evidence(h, missing), 'resultLink ' + cls);
+  b.setAttribute('aria-haspopup', 'dialog');
+  b.setAttribute('aria-label', label + '，查看' + h.Name + '的检测详情');
+  return b;
+}
+function lastVerdict(m, h) {
+  if (!h && !m.LastCheck) return element('span', '—', 'verdict');
+  const record = h || {Name:m.Name, At:m.LastCheck, Result:m.LastResult};
+  if (record.Result === '通过') return element('span', '正确', 'verdict correct');
+  const wrong = record.Result === '答错';
+  return resultLink(wrong ? '错误' : '未判定', wrong ? 'verdict wrong' : 'verdict', record, !h);
+}
+
 function renderMembers() {
   const q = $('search').value.trim().toLowerCase(), filter = $('memberStatus').value;
   const list = data.Members;
   const a = data.Automation;
-  const key = JSON.stringify([q, filter, list, data.Running, data.Queue, data.Online, connected, busy(), enabled(),
+  const quotas = data.Quota || {};
+  const expired = Object.values(quotas).map(v => [v.Hourly,v.Weekly].map(w => w?.ResetAt > 0 && w.ResetAt <= now()));
+  const records = memberRecords(list);
+  const key = JSON.stringify([q, filter, list, quotas, expired, [...records], data.Running, data.Queue, data.Online, connected, busy(), enabled(),
     a.Conflict, a.Error, a.InFlight, a.Stage, a.Targets, a.Current, a.Received, cooling(), data.Background.Protection]);
   if (memberKey === key) return;
   memberKey = key;
@@ -517,14 +575,13 @@ function renderMembers() {
     if (m.Owned || m.Pending) {
       control('停止跟踪','forget','bare danger');
     }
-    const last = m.LastCheck ? [m.LastResult || '—', element('small', [m.Answer, stamp(m.LastCheck)].filter(Boolean).join(' · '))] : '—';
     const label=element('div');
     label.append(element('strong', m.Name));
     const why=data.Background.Protection?.[m.ID];
     if (why && !m.Owned) label.append(element('small','受保护 · '+why,'protectReason'));
-    return [label, memberBadge(m), last, timing(m), controls];
+    return [label, memberBadge(m), quotaCell(m), lastVerdict(m, records.get(m.ID)), timing(m), controls];
   });
-  $('members').replaceChildren(table(['账号', '状态', '上次结果', '检测安排', '操作'], rows));
+  $('members').replaceChildren(table(['账号', '状态', '剩余额度', '上次结果', '检测安排', '操作'], rows));
   updateCountdowns();
 }
 
@@ -533,17 +590,44 @@ function details(id, fields) {
   box.replaceChildren();
   fields.forEach(([term, value]) => box.append(element('dt', term), element('dd', value ?? '—')));
 }
-function evidence(h) {
-  const manual=h.Result==='手动';
-  $('evidence').querySelector('p').hidden=manual;
-  details('details', manual ? [
-    ['账号',h.Name],['记录时间',stamp(h.At)],['操作',h.Source],['处理结果',h.Decision||'—']
-  ] : [
-    ['账号', h.Name], ['记录时间', stamp(h.At)], ['来源', h.Source], ['模型 / 强度', h.Model || '—'],
-    ['判定', h.Result], ['解析答案', h.Answer || '—'], ['参考答案', '21（12★ + 9●）'],
-    ['处理结果', h.Decision || '—'], ['耗时', h.MS > 0 ? (h.MS / 1000).toFixed(1) + ' 秒' : '—']
-  ]);
-  $('evidence').showModal();
+async function evidence(h, missing = false) {
+  const seq = ++evidenceNumber;
+  const dialog = $('evidence');
+  const manual = h.Result === '手动';
+  const issue = !manual && h.Result !== '通过' && h.Result !== '答错';
+  put('evidenceTitle', issue ? '检测异常详情' : '检测详情');
+  $('diagnosis').hidden = !issue;
+  warn('evidenceNote', manual || issue ? '' : missing ? '未找到这次检测的记录，暂无答案详情。' : '单次答错不代表模型整体能力下降。');
+  function display({Origin, Status, Message, Note} = {}) {
+    const http = Number.isInteger(Status) && Status >= 100 && Status <= 599 ? 'HTTP ' + Status : '';
+    put('diagnosisTitle', issue ? [Message ? '返回报错' : '异常原因', Origin, http].filter(Boolean).join(' · ') : '');
+    warn('diagnosisMessage', Message);
+    warn('diagnosisNote', Note && Note !== Message ? Note : '');
+    const fields = [['账号', h.Name], ['记录时间', stamp(h.At)]];
+    if (!missing) fields.push([manual ? '操作' : '来源', h.Source]);
+    if (!manual) {
+      if (!missing) fields.push(['模型 / 强度', h.Model || '—']);
+      fields.push(['判定', issue ? '未判定' : h.Result]);
+      if (issue && h.Result && h.Result !== '未判定' && h.Result !== http) fields.push(['异常类型', h.Result]);
+      if (!missing && (!issue || h.Answer)) fields.push(['解析答案', h.Answer || '—'], ['参考答案', '21（12★ + 9●）']);
+    }
+    if (!missing && (!h.Decision || (h.Decision !== Note && h.Decision !== Message))) fields.push(['处理结果', h.Decision || '—']);
+    if (!manual && !missing) fields.push(['耗时', h.MS > 0 ? (h.MS / 1000).toFixed(1) + ' 秒' : '—']);
+    details('details', fields);
+  }
+  const lookup = issue && h.DetailID;
+  display(issue ? {Note:lookup ? '正在读取报错…' : missing ? '未找到这次检测的记录，暂无报错详情。' : '这条记录没有保存返回的报错。'} : {});
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  if (!lookup) return;
+  let result;
+  try {
+    result = await api('diagnose', {ID:h.DetailID});
+  } catch {
+    result = {Note:'读取报错失败，请稍后重新打开详情。'};
+  }
+  if (seq !== evidenceNumber || !dialog.open) return;
+  display(result?.Message || result?.Note || result?.Status ? result : {Note:'这条记录没有可显示的报错。'});
 }
 function renderHistory() {
   const accountNames = new Map(data.Members.map(m => [m.ID, m.Name]));
@@ -571,7 +655,12 @@ function renderHistory() {
       : enabled() ? '暂无记录。收到并核对结果后，会在这里显示。' : '暂无记录。可点「立即检测」先测一轮。', 'empty'));
     return;
   }
-  const result = h => h.Result === '通过' ? badge('通过','normal') : h.Result === '答错' ? badge('答错','isolated') : h.Result || '—';
+  const result = h => {
+    if (h.Result === '通过') return badge('通过','normal');
+    if (h.Result === '手动') return h.Result;
+    if (h.Result === '答错') return resultLink('答错', 'pill isolated', h);
+    return resultLink(h.Result || '未判定', 'logIssue', h);
+  };
   $('logs').replaceChildren(table(['账号 / 来源','时间','判定','糖果答案','处理结果','操作'], rows.map(h => [
     [element('strong', h.Name), element('small', h.Source)],
     stamp(h.At), result(h), h.Answer || '—', h.Decision || '—', action('详情', () => evidence(h), 'bare')

@@ -37,8 +37,13 @@ func (g *Guard) stateView(now int64) any {
 	defer g.mu.Unlock()
 	view := g.s.clone()
 	view.Manager = dispatchPlan{}
+	// Ordinary UI polling never includes diagnostics, even after a restart.
+	for i := range view.History {
+		view.History[i].Report = nil
+	}
 	view.rollover(now)
 
+	quota := g.quotaViewsLocked(view.Members, now)
 	var queued []string
 	for i := range view.Members {
 		m := &view.Members[i]
@@ -63,8 +68,9 @@ func (g *Guard) stateView(now int64) any {
 		Online     bool
 		Background BackgroundStatus
 		Automation AutomationView
+		Quota      map[string]quotaView
 		Now        int64
-	}{view, g.running, queued, g.warning, g.lastSync, g.syncErr, g.online, g.background, g.automation, now}
+	}{view, g.running, queued, g.warning, g.lastSync, g.syncErr, g.online, g.background, g.automation, quota, now}
 }
 func (g *Guard) handler(session string) http.Handler {
 	host := "127.0.0.1:" + strconv.Itoa(g.port)
@@ -107,6 +113,14 @@ func (g *Guard) handler(session string) http.Handler {
 			}
 			switch cmd.Action {
 			case "view":
+			case "diagnose":
+				d, found := g.diagnose(r.Context(), cmd.ID)
+				if !found {
+					fail(w, 404, "这条记录已不在本机检测历史中，请刷新列表。")
+					return
+				}
+				reply(w, 200, d)
+				return
 			case "preview", "save", "start", "stop", "cancel":
 				data, e := g.changePlan(r.Context(), cockpit{}, userDataRoot(), cmd)
 				if e != nil {

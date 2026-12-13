@@ -16,9 +16,12 @@ var candy string
 const goodAnswer = "<candy_answer>{\"min_total\":21,\"stars\":12,\"rounds\":9}</candy_answer>"
 const badAnswer = "<candy_answer>{\"min_total\":23,\"stars\":5,\"rounds\":18}</candy_answer>"
 
-type Result struct{ Kind, Answer string }
+type Result struct {
+	Kind, Answer string
+	report       *diagnostic
+}
 
-func other(k string) Result { return Result{k, ""} }
+func other(k string) Result { return Result{Kind: k} }
 
 var tag = regexp.MustCompile("(?s)<candy_answer>(.*?)</candy_answer>")
 var shapes = regexp.MustCompile("([0-9]+)\\s*(?:颗|个)?\\s*(五角星|圆形)|(五角星|圆形)[^0-9\\n]{0,6}([0-9]+)\\s*(?:颗|个)?")
@@ -125,5 +128,5 @@ func grade(reply string) Result {
 	if a == [3]int{21, 12, 9} {
 		kind = "通过"
 	}
-	return Result{kind, fmt.Sprintf("%d（%d★ + %d●）", a[0], a[1], a[2])}
+	return Result{Kind: kind, Answer: fmt.Sprintf("%d（%d★ + %d●）", a[0], a[1], a[2])}
 }

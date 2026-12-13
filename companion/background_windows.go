@@ -215,10 +215,18 @@ func matchRule(root string, c Settings, members []Member) (rule, BackgroundStatu
 }
 
 // A native failed wakeup often supplies only error text (no httpStatus).
-// Keep just a known category, never copy the upstream diagnostic into the UI.
+// Keep classification independent of the optional display-only diagnostic.
 var wakeStatus = regexp.MustCompile(`(?i)(?:^|[^0-9])(401|403|429|5[0-9]{2})(?:[^0-9]|$)`)
 
 func taskResult(h wakeRow) Result {
+	r := classifyWake(h)
+	if isProblem(r.Kind) {
+		r.report = wakeDiagnostic(h, r.Kind)
+	}
+	return r
+}
+
+func classifyWake(h wakeRow) Result {
 	if !h.Success || h.Error != nil && *h.Error != "" || h.HTTPStatus < 200 || h.HTTPStatus >= 300 {
 		if h.HTTPStatus == 0 && h.Error != nil {
 			if match := wakeStatus.FindStringSubmatch(*h.Error); len(match) > 1 {

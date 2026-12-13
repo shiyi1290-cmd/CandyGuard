@@ -165,7 +165,7 @@ func applyCooldown(s *State, p *dispatchPlan, now int64) {
 	s.CooldownUntil = max(s.CooldownUntil, now+int64(ratePause/time.Second))
 	if len(p.Queue) > 0 {
 		p.Incomplete = true
-		p.LastNote = fmt.Sprintf("收到 HTTP 429，停止本轮后续 %d 个账号的检测，未将限流计为答错。", len(p.Queue))
+		p.LastNote = fmt.Sprintf("收到 HTTP 429，停止本轮后续 %d 个账号的检测，未计为答错。", len(p.Queue))
 	}
 	for i := range s.Members {
 		m := &s.Members[i]
