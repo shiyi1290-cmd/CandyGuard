@@ -2973,7 +2973,6 @@ export function CodexAccountsOverviewPanel(
             isOpen={showLocalAccessHealthModal}
             accountIds={localAccessCollection?.accountIds ?? []}
             pausedAccountIds={localAccessCollection?.pausedAccountIds}
-            qualityQuarantinedAccountIds={localAccessCollection?.qualityQuarantinedAccountIds}
             officialAccountBindings={localAccessCollection?.officialAccountBindings}
             accounts={accounts}
             accountHealth={localAccessState?.accountHealth ?? []}

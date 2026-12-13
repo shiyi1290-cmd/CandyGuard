@@ -1144,9 +1144,6 @@ fn remove_account_refs_from_collection(
     collection
         .service_account_identity_fingerprints
         .retain(|id, _| !remove_ids.contains(id));
-    let before_quality = collection.quality_quarantined_account_ids.len();
-    collection.quality_quarantined_account_ids.retain(|id| !remove_ids.contains(id));
-    changed |= before_quality != collection.quality_quarantined_account_ids.len();
     let before_paused = collection.paused_account_ids.len();
     collection
         .paused_account_ids
@@ -2750,7 +2747,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
     }
     let mut manifest = json!({
         "officialAccountBindings": collection.official_account_bindings,
-        "pausedAccountIds": effective_paused_account_ids(collection),
+        "pausedAccountIds": collection.paused_account_ids,
         "locale": app_locale,
         "serviceTierControlEnabled": api_service,
         "gatewayErrorMessages": {

@@ -36,8 +36,6 @@ interface CodexAccountPoolHealthModalProps {
   recoverySuppressedAccountIds?: string[];
   /** Paused members are intentional and must not be recovered as failures. */
   pausedAccountIds?: string[];
-  /** Members isolated by Quality Guard; shown as quarantined and not recoverable as network failures. */
-  qualityQuarantinedAccountIds?: string[];
   officialAccountBindings?: Readonly<Record<string, string>>;
   actionBusy: boolean;
   maskAccountText?: (value: string) => string;
@@ -53,7 +51,6 @@ type HealthIssueKind =
   | "cooldown"
   | "auth"
   | "quota"
-  | "quality_quarantined"
   | "unavailable";
 
 interface HealthIssue {
@@ -86,9 +83,7 @@ function issueKindForHealth(
   account: CodexAccount | undefined,
   health: CodexLocalAccessAccountHealth | null,
   official: boolean,
-  qualityQuarantined = false,
 ): HealthIssueKind | null {
-  if (qualityQuarantined) return "quality_quarantined";
   if (!account) return "missing";
   if (health?.cooldowns?.length) return "cooldown";
   if (
@@ -162,24 +157,12 @@ function isRecoverableReason(reason: string | null | undefined): boolean {
     "image_policy_blocked",
     "pool_unavailable",
     "auth_not_found",
-    "quality_quarantined",
-    "quality_guard_quarantined",
   ].includes(reason?.trim().toLowerCase() ?? "");
 }
 
-function poolMemberIssueKind(
-  member: PoolMemberStatus,
-  quarantinedAccountIds?: ReadonlySet<string>,
-): HealthIssueKind {
-  const code = member.reasonCode.trim().toLowerCase();
-  if (
-    code.includes("quality") ||
-    code.includes("quarantin") ||
-    quarantinedAccountIds?.has(member.accountId.trim())
-  ) {
-    return "quality_quarantined";
-  }
+function poolMemberIssueKind(member: PoolMemberStatus): HealthIssueKind {
   if (member.available) return "unavailable";
+  const code = member.reasonCode.trim().toLowerCase();
   if (code.includes("cooldown")) return "cooldown";
   if (
     code.includes("auth") ||
@@ -201,7 +184,6 @@ export function CodexAccountPoolHealthModal({
   accountPoolHealth,
   recoverySuppressedAccountIds,
   pausedAccountIds,
-  qualityQuarantinedAccountIds,
   officialAccountBindings,
   actionBusy,
   maskAccountText,
@@ -235,15 +217,6 @@ export function CodexAccountPoolHealthModal({
       ),
     [recoverySuppressedAccountIds, pausedAccountIds],
   );
-  const quarantinedAccountIds = useMemo(
-    () =>
-      new Set(
-        (qualityQuarantinedAccountIds ?? [])
-          .map((accountId) => accountId.trim())
-          .filter(Boolean),
-      ),
-    [qualityQuarantinedAccountIds],
-  );
   const visiblePools = useMemo(
     () => accountPoolHealth.filter((pool) => {
       if (clearedPoolKeys.has(codexAccountPoolFailureKey(pool))) return false;
@@ -267,16 +240,10 @@ export function CodexAccountPoolHealthModal({
       accountHealth.map((health) => [health.accountId, health]),
     );
     return accountIds.flatMap((accountId) => {
-      const isQuarantined = quarantinedAccountIds.has(accountId);
-      if (accountId.startsWith("chatgpt_plan_") && !isQuarantined) return [];
+      if (accountId.startsWith("chatgpt_plan_")) return [];
       const account = accountsById.get(accountId);
       const health = healthById.get(accountId) ?? null;
-      const kind = issueKindForHealth(
-        account,
-        health,
-        Boolean(officialAccountBindings?.[accountId]),
-        isQuarantined,
-      );
+      const kind = issueKindForHealth(account, health, Boolean(officialAccountBindings?.[accountId]));
       if (!kind) return [];
       const rawName = resolveIssueDisplayName(account, health, accountId, t("common.apiKeyAccount"));
       const displayName = maskAccountText ? maskAccountText(rawName) : rawName;
@@ -301,7 +268,7 @@ export function CodexAccountPoolHealthModal({
         health,
       }];
     });
-  }, [accountHealth, accountIds, accounts, officialAccountBindings, quarantinedAccountIds, maskAccountText, t]);
+  }, [accountHealth, accountIds, accounts, officialAccountBindings, maskAccountText, t]);
   // 恢复现在会立即返回、重活在后台继续跑；后台失败必须回到当前弹框内提示，
   // 不能只停留在日志或提示“已提交”。
   useEffect(() => {
@@ -361,8 +328,6 @@ export function CodexAccountPoolHealthModal({
         return t("codex.apiService.accountHealth.authError", "鉴权异常");
       case "quota":
         return t("codex.localAccess.accountPoolHealth.dialog.quota", "额度受限");
-      case "quality_quarantined":
-        return t("codex.qualityGuard.status.quarantined");
       default:
         return t("codex.apiService.accountHealth.unavailable", "暂不可用");
     }
@@ -397,9 +362,6 @@ export function CodexAccountPoolHealthModal({
         "codex.localAccess.accountPoolHealth.dialog.quotaDetail",
         "账号额度暂时不可用，请等待额度恢复或检查套餐状态",
       );
-    }
-    if (issue.kind === "quality_quarantined") {
-      return t("codex.qualityGuard.poolHealthDetail");
     }
     switch (issue.health?.schedulerReason) {
       case "state_refreshing":
@@ -455,7 +417,6 @@ export function CodexAccountPoolHealthModal({
     .filter(
       (issue) =>
         issue.kind !== "missing" &&
-        issue.kind !== "quality_quarantined" &&
         !(issue.kind === "auth" && onReauthorize) &&
         isRecoverableReason(issue.health?.schedulerReason),
     )
@@ -465,14 +426,11 @@ export function CodexAccountPoolHealthModal({
   const isPoolMemberRecoverable = (
     member: CodexLocalAccessAccountPoolHealth["accountStatuses"][number],
   ): boolean => {
-    const memberKind = poolMemberIssueKind(member, quarantinedAccountIds);
     return (
       Boolean(member.accountId.trim()) &&
       !member.available &&
       !suppressedAccountIds.has(member.accountId.trim()) &&
-      !quarantinedAccountIds.has(member.accountId.trim()) &&
-      memberKind !== "quality_quarantined" &&
-      !(memberKind === "auth" && onReauthorize) &&
+      !(poolMemberIssueKind(member) === "auth" && onReauthorize) &&
       isRecoverableReason(member.reasonCode)
     );
   };
@@ -769,12 +727,10 @@ export function CodexAccountPoolHealthModal({
                       : null;
                     const recoverable = isPoolMemberRecoverable(member);
                     const recovering = recoveringAccountIds.has(member.accountId);
-                    const memberKind = poolMemberIssueKind(member, quarantinedAccountIds);
-                    const effectiveAvailable =
-                      member.available && memberKind !== "quality_quarantined";
+                    const memberKind = poolMemberIssueKind(member);
                     return (
                       <div
-                        className={`codex-account-pool-health-item is-${effectiveAvailable ? "available" : memberKind}`}
+                        className={`codex-account-pool-health-item is-${member.available ? "available" : memberKind}`}
                         key={`${healthIndex}:${health.apiKeyId || "__unscoped__"}:${health.model}:${member.accountId}`}
                       >
                         <div className="codex-account-pool-health-item-primary">
@@ -793,7 +749,7 @@ export function CodexAccountPoolHealthModal({
                               </span>
                             )}
                             <span className="codex-account-pool-health-item-status">
-                              {effectiveAvailable
+                              {member.available
                                 ? t("codex.apiService.health.availableAccounts", "可用")
                                 : issueLabel(memberKind)}
                             </span>

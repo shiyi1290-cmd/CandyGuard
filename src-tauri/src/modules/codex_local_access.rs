@@ -63,7 +63,6 @@ include!("codex_local_access_claude_code.rs");
 include!("codex_local_access_capability_settings.rs");
 include!("codex_local_access_member_switch.rs");
 include!("codex_local_access_service_members.rs");
-include!("codex_local_access_quality_guard.rs");
 include!("codex_local_access_official_members.rs");
 include!("codex_local_access_http.rs");
 

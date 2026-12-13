@@ -51,7 +51,7 @@ fn native_official_scope_fingerprint(
     }));
     let material = json!({"caller":caller.id,"key":key,"enabled":collection.enabled,
         "primary":if collection.api_keys.is_empty() { collection.api_key.as_str() } else { "" },
-        "members":collection.account_ids,"paused":effective_paused_account_ids(collection),
+        "members":collection.account_ids,"paused":collection.paused_account_ids,
         "official":collection.official_account_bindings,"revision":collection.chatgpt_plan_service_revision,
         "identities":collection.service_account_identity_fingerprints,"excluded":collection.excluded_models,
         "aliases":collection.model_aliases,"rules":collection.account_model_rules});

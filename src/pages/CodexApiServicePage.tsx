@@ -44,7 +44,6 @@ import { useCodexTimeoutSettingsNavigation } from "../hooks/useCodexTimeoutSetti
 import { useCodexApiServiceRestart } from "../hooks/useCodexApiServiceRestart";
 import { clearRecoveredCodexGatewayError } from "../utils/codexGatewayKeyRecovery";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
-import * as codexQualityGuardService from "../services/codexQualityGuardService";
 import * as codexInstanceService from "../services/codexInstanceService";
 import {
   getCodexAccountGroups,
@@ -91,11 +90,6 @@ import type {
   CodexLocalAccessUsageStats,
   CodexLocalAccessUsageEventPage,
 } from "../types/codexLocalAccess";
-import type {
-  CodexQualityGuardConfig,
-  CodexQualityGuardProbeRecord,
-  CodexQualityGuardState,
-} from "../types/codexQualityGuard";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
 import {
   summarizeCodexQuotaPool,
@@ -676,24 +670,6 @@ export function useCodexApiServicePageController() {
   const [selectedModelId, setSelectedModelId] = useState("");
   const [memberModalOpen, setMemberModalOpen] = useState(false);
   const [healthModalOpen, setHealthModalOpen] = useState(false);
-  const [qualityGuardState, setQualityGuardState] =
-    useState<CodexQualityGuardState | null>(null);
-  const [qualityGuardLoadError, setQualityGuardLoadError] = useState("");
-  const [
-    qualityGuardForceDisableConfirmNonce,
-    setQualityGuardForceDisableConfirmNonce,
-  ] = useState(0);
-  const [qualityGuardBusy, setQualityGuardBusy] = useState(false);
-  const [qualityGuardProbingAccountIds, setQualityGuardProbingAccountIds] =
-    useState<Set<string>>(() => new Set());
-  const [qualityGuardHistoryModal, setQualityGuardHistoryModal] = useState<{
-    accountId: string;
-    records: CodexQualityGuardProbeRecord[];
-    loading: boolean;
-    error: string;
-  } | null>(null);
-  const qualityGuardRequestSeqRef = useRef(0);
-  const qualityGuardHistorySeqRef = useRef(0);
   const [apiServiceIsCurrent, setApiServiceIsCurrent] = useState(false);
   const [apiKeyDrafts, setApiKeyDrafts] = useRefreshSafeRecordDraft(
     Object.fromEntries((collection?.apiKeys ?? []).map((key) => [key.id, key.label])),
@@ -1202,26 +1178,7 @@ export function useCodexApiServicePageController() {
     [currentGroup, t],
   );
 
-  const reloadQualityGuardState = useCallback(async () => {
-    const requestSeq = ++qualityGuardRequestSeqRef.current;
-    try {
-      const next = await codexQualityGuardService.getQualityGuardState();
-      if (!mountedRef.current || requestSeq !== qualityGuardRequestSeqRef.current) {
-        return null;
-      }
-      setQualityGuardLoadError("");
-      setQualityGuardState(next);
-      return next;
-    } catch (err) {
-      console.warn("Failed to load Codex quality guard state:", err);
-      if (mountedRef.current && requestSeq === qualityGuardRequestSeqRef.current) {
-        setQualityGuardLoadError(String(err).replace(/^Error:\s*/, ""));
-      }
-      return null;
-    }
-  }, []);
-
-  const reloadLocalAccessStateOnly = useCallback(async () => {
+  const reloadState = useCallback(async () => {
     const requestSeq = ++stateRequestSeqRef.current;
     stateReadsInFlightRef.current += 1;
     try {
@@ -1240,11 +1197,6 @@ export function useCodexApiServicePageController() {
       stateReadsInFlightRef.current -= 1;
     }
   }, []);
-
-  const reloadState = useCallback(async () => {
-    void reloadQualityGuardState();
-    return await reloadLocalAccessStateOnly();
-  }, [reloadLocalAccessStateOnly, reloadQualityGuardState]);
 
   const handleRefreshStatsDetails = useCallback(async () => {
     if (statsDetailsRefreshing) return;
@@ -1370,44 +1322,6 @@ export function useCodexApiServicePageController() {
       }
     };
   }, [reloadState, t]);
-
-  useEffect(() => {
-    let disposed = false;
-    let unlisten: (() => void) | null = null;
-    void listen<CodexQualityGuardState | null>(
-      codexQualityGuardService.CODEX_QUALITY_GUARD_UPDATED_EVENT,
-      (event) => {
-        if (disposed) return;
-        const nextQuality = event.payload;
-        if (
-          nextQuality &&
-          typeof nextQuality === "object" &&
-          "config" in nextQuality
-        ) {
-          qualityGuardRequestSeqRef.current += 1;
-          setQualityGuardLoadError("");
-          setQualityGuardState(nextQuality);
-        } else {
-          void reloadQualityGuardState();
-        }
-        void reloadLocalAccessStateOnly().catch(() => {});
-      },
-    )
-      .then((nextUnlisten) => {
-        if (disposed) {
-          nextUnlisten();
-          return;
-        }
-        unlisten = nextUnlisten;
-      })
-      .catch((err) => {
-        console.warn("Failed to listen for quality guard updates:", err);
-      });
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, [reloadLocalAccessStateOnly, reloadQualityGuardState]);
 
   useEffect(() => {
     const requestSeq = ++statsRequestSeqRef.current;
@@ -2052,7 +1966,7 @@ export function useCodexApiServicePageController() {
         : filterCodexLocalAccessAccountIds(
             accountIds,
             accounts,
-            codexQualityGuardService.getEffectivePersistedPausedAccountIds(collection),
+            collection?.pausedAccountIds?.filter((id) => collection.accountIds.includes(id)),
           );
 
     if (accountIds.length > 0 && filteredAccountIds.length === 0) {
@@ -3790,206 +3704,6 @@ export function useCodexApiServicePageController() {
     return () => window.removeEventListener(CODEX_REQUEST_LOGS_NAVIGATION, apply);
   }, []);
 
-  const applyQualityGuardMutationResult = useCallback(
-    (requestSeq: number, next: CodexQualityGuardState) => {
-      if (!mountedRef.current) return;
-      setQualityGuardLoadError("");
-      if (requestSeq === qualityGuardRequestSeqRef.current) {
-        setQualityGuardState(next);
-      } else {
-        void reloadQualityGuardState();
-      }
-    },
-    [reloadQualityGuardState],
-  );
-
-  const handleRetryQualityGuardLoad = useCallback(() => {
-    setQualityGuardLoadError("");
-    void reloadQualityGuardState();
-  }, [reloadQualityGuardState]);
-
-  const handleConsumeQualityGuardDisableConfirm = useCallback(() => {
-    setQualityGuardForceDisableConfirmNonce(0);
-  }, []);
-
-  const handleUpdateQualityGuardConfig = useCallback(
-    async (
-      config: CodexQualityGuardConfig,
-      clearQuarantinedOnDisable?: boolean | null,
-    ): Promise<codexQualityGuardService.QualityGuardConfigUpdateOutcome> => {
-      const requestSeq = ++qualityGuardRequestSeqRef.current;
-      setQualityGuardBusy(true);
-      setError("");
-      setNotice("");
-      try {
-        const next = await codexQualityGuardService.updateQualityGuardConfig(
-          config,
-          clearQuarantinedOnDisable,
-        );
-        if (!mountedRef.current) return "failed";
-        applyQualityGuardMutationResult(requestSeq, next);
-        if (!config.enabled || clearQuarantinedOnDisable != null) {
-          setQualityGuardForceDisableConfirmNonce(0);
-        }
-        if (!config.enabled && clearQuarantinedOnDisable) {
-          await reloadLocalAccessStateOnly().catch(() => null);
-        }
-        setNotice(t("codex.qualityGuard.configUpdated"));
-        return "updated";
-      } catch (err) {
-        if (!mountedRef.current) return "failed";
-        const message = String(err).replace(/^Error:\s*/, "");
-        if (message.includes("QUALITY_GUARD_DISABLE_CONFIRMATION_REQUIRED")) {
-          await Promise.all([
-            reloadQualityGuardState(),
-            reloadLocalAccessStateOnly().catch(() => null),
-          ]);
-          if (mountedRef.current) {
-            setQualityGuardForceDisableConfirmNonce((n) => n + 1);
-            return "confirm_required";
-          }
-          return "failed";
-        }
-        setError(message);
-        return "failed";
-      } finally {
-        if (mountedRef.current) setQualityGuardBusy(false);
-      }
-    },
-    [
-      applyQualityGuardMutationResult,
-      reloadLocalAccessStateOnly,
-      reloadQualityGuardState,
-      t,
-    ],
-  );
-
-  const handleProbeQualityGuardAccount = useCallback(
-    async (accountId: string) => {
-      const requestSeq = ++qualityGuardRequestSeqRef.current;
-      setError("");
-      setNotice("");
-      setQualityGuardProbingAccountIds((prev) => {
-        const next = new Set(prev);
-        next.add(accountId);
-        return next;
-      });
-      try {
-        const next =
-          await codexQualityGuardService.probeQualityGuardAccount(accountId);
-        if (!mountedRef.current) return;
-        applyQualityGuardMutationResult(requestSeq, next);
-        await reloadLocalAccessStateOnly().catch(() => null);
-        setNotice(t("codex.qualityGuard.probeStarted"));
-      } catch (err) {
-        if (mountedRef.current) {
-          setError(String(err).replace(/^Error:\s*/, ""));
-        }
-      } finally {
-        if (mountedRef.current) {
-          setQualityGuardProbingAccountIds((prev) => {
-            const next = new Set(prev);
-            next.delete(accountId);
-            return next;
-          });
-        }
-      }
-    },
-    [applyQualityGuardMutationResult, reloadLocalAccessStateOnly, t],
-  );
-
-  const handleProbeQualityGuardPool = useCallback(
-    async (quarantinedOnly: boolean) => {
-      const requestSeq = ++qualityGuardRequestSeqRef.current;
-      setQualityGuardBusy(true);
-      setError("");
-      setNotice("");
-      try {
-        const next =
-          await codexQualityGuardService.probeQualityGuardPool(quarantinedOnly);
-        if (!mountedRef.current) return;
-        applyQualityGuardMutationResult(requestSeq, next);
-        await reloadLocalAccessStateOnly().catch(() => null);
-        setNotice(t("codex.qualityGuard.poolProbeStarted"));
-      } catch (err) {
-        if (mountedRef.current) {
-          setError(String(err).replace(/^Error:\s*/, ""));
-        }
-      } finally {
-        if (mountedRef.current) setQualityGuardBusy(false);
-      }
-    },
-    [applyQualityGuardMutationResult, reloadLocalAccessStateOnly, t],
-  );
-
-  const handleRestoreQualityGuardAccount = useCallback(
-    async (accountId: string) => {
-      const requestSeq = ++qualityGuardRequestSeqRef.current;
-      setQualityGuardBusy(true);
-      setError("");
-      setNotice("");
-      try {
-        const next =
-          await codexQualityGuardService.restoreQualityGuardAccount(accountId);
-        if (!mountedRef.current) return;
-        applyQualityGuardMutationResult(requestSeq, next);
-        await reloadLocalAccessStateOnly().catch(() => null);
-        setNotice(t("codex.qualityGuard.accountRestored"));
-      } catch (err) {
-        if (mountedRef.current) {
-          setError(String(err).replace(/^Error:\s*/, ""));
-        }
-      } finally {
-        if (mountedRef.current) setQualityGuardBusy(false);
-      }
-    },
-    [applyQualityGuardMutationResult, reloadLocalAccessStateOnly, t],
-  );
-
-  const handleInspectQualityGuardHistory = useCallback(
-    async (accountId: string) => {
-      const seq = ++qualityGuardHistorySeqRef.current;
-      setQualityGuardHistoryModal({
-        accountId,
-        records: [],
-        loading: true,
-        error: "",
-      });
-      try {
-        const records =
-          await codexQualityGuardService.getQualityGuardAccountHistory(
-            accountId,
-            20,
-          );
-        if (!mountedRef.current || seq !== qualityGuardHistorySeqRef.current) {
-          return;
-        }
-        setQualityGuardHistoryModal({
-          accountId,
-          records,
-          loading: false,
-          error: "",
-        });
-      } catch (err) {
-        if (!mountedRef.current || seq !== qualityGuardHistorySeqRef.current) {
-          return;
-        }
-        setQualityGuardHistoryModal({
-          accountId,
-          records: [],
-          loading: false,
-          error: String(err).replace(/^Error:\s*/, ""),
-        });
-      }
-    },
-    [],
-  );
-
-  const handleCloseQualityGuardHistory = useCallback(() => {
-    qualityGuardHistorySeqRef.current += 1;
-    setQualityGuardHistoryModal(null);
-  }, []);
-
   return {
     accessScope,
     inspectionNoticeKey,
@@ -4138,20 +3852,6 @@ export function useCodexApiServicePageController() {
     pricingRepriceProgress,
     pricingRepriceStatusText,
     proxyInput,
-    qualityGuardBusy,
-    qualityGuardForceDisableConfirmNonce,
-    qualityGuardHistoryModal,
-    qualityGuardLoadError,
-    qualityGuardProbingAccountIds,
-    qualityGuardState,
-    handleCloseQualityGuardHistory,
-    handleConsumeQualityGuardDisableConfirm,
-    handleInspectQualityGuardHistory,
-    handleProbeQualityGuardAccount,
-    handleProbeQualityGuardPool,
-    handleRestoreQualityGuardAccount,
-    handleRetryQualityGuardLoad,
-    handleUpdateQualityGuardConfig,
     quotaPoolSummary,
     reloadState,
     removeAccountModelMappingRow,

@@ -247,8 +247,6 @@ export interface CodexLocalAccessCollection {
   accountIds: string[];
   /** Paused service members retain their scopes and scheduling preferences. */
   pausedAccountIds?: string[];
-  /** Accounts automatically isolated by Quality Guard; orthogonal to pausedAccountIds. */
-  qualityQuarantinedAccountIds?: string[];
   /** Display-only ownership; it never grants access to a credential. */
   officialAccountSourceIds?: Record<string, string>;
   /** Active official credential per original service member; never a member ID. */
@@ -680,11 +678,7 @@ export interface CodexServiceMemberAccess {
   accountId: string;
   mode: 'codex' | 'official';
   paused: boolean;
-  manualPaused?: boolean;
-  qualityQuarantined?: boolean;
 }
-
-export type CodexLocalAccessServiceMember = CodexServiceMemberAccess;
 
 export interface CodexLocalAccessState {
   projectStateDeferred?: boolean;

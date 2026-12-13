@@ -23,7 +23,6 @@ fn new_local_access_collection() -> Result<CodexLocalAccessCollection, String> {
         chatgpt_plan_codex_image_policies: HashMap::new(),
         chatgpt_plan_service_revision: 0,
         paused_account_ids: Vec::new(),
-        quality_quarantined_account_ids: Vec::new(),
         official_account_source_ids: HashMap::new(),
             official_account_bindings: HashMap::new(),
         service_account_identity_fingerprints: HashMap::new(),
@@ -40,7 +39,6 @@ fn new_local_access_collection() -> Result<CodexLocalAccessCollection, String> {
         account_quota_floors: HashMap::new(),
         account_speeds: HashMap::new(),
         account_concurrency_limits: HashMap::new(),
-        default_model: String::new(),
         model_aliases: Vec::new(),
         suppress_oauth_model_alias: false,
         model_pricing_version: DEFAULT_MODEL_PRICING_VERSION,
@@ -686,9 +684,6 @@ pub async fn reprice_local_access_request_logs() -> Result<CodexLocalAccessState
 
     {
         let mut runtime = gateway_runtime().lock().await;
-        for event in &loaded_stats.events {
-            note_quality_guard_traffic(event);
-        }
         runtime.stats = loaded_stats;
         runtime.stats_dirty = false;
         runtime.stats_revision = runtime.stats_revision.wrapping_add(1);
@@ -1722,9 +1717,6 @@ pub async fn clear_local_access_stats() -> Result<CodexLocalAccessState, String>
     let cleared = empty_stats_snapshot();
     {
         let mut runtime = gateway_runtime().lock().await;
-        if let Ok(mut traffic) = LAST_ACCOUNT_TRAFFIC_MS.lock() {
-            traffic.clear();
-        }
         runtime.stats = cleared;
         runtime.stats_dirty = true;
         runtime.stats_revision = runtime.stats_revision.wrapping_add(1);

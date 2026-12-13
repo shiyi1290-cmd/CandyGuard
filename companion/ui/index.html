@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>糖果守护 · CandyGuard 3.2.1</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <rect width="44" height="44" rx="14" fill="#143f37"/>
+        <g transform="rotate(-28 22 22)">
+          <path fill="#94ebbc" d="M5 15 18 22 5 29 7 22ZM39 15 26 22 39 29 37 22Z"/>
+          <circle cx="22" cy="22" r="9" stroke="#143f37" stroke-width="2" fill="#fffced"/>
+          <path d="m17.5 22 3 3 6-6" stroke="#126751" stroke-width="2.5" fill="none"/>
+        </g>
+      </svg>
+      <strong>糖果守护</strong><span>CandyGuard 3.2.1</span>
+    </div>
+    <div class="actions">
+      <span id="conn" role="status">正在连接 Cockpit</span>
+      <button id="help" class="bare">使用说明</button>
+      <button id="settings" disabled>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h5m4 0h5M3 14h8m4 0h2"/><circle cx="10" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+        检测设置
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>请启用 JavaScript 后，从 Windows 托盘重新打开糖果守护。</noscript>
+  <div class="notice red" id="connectionError" role="alert" hidden></div>
+  <div class="notice red" id="actionError" role="alert" hidden></div>
+  <div class="notice" id="notice" role="alert" hidden></div>
+  <div class="notice" id="cooldown" role="status" hidden></div>
+  <section class="hero" aria-label="检测与成员管理">
+    <svg class="motif" viewBox="0 0 460 185" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 192C144 170 202 -95 489 14M33 208C174 182 218 -81 490 29M70 212C198 207 251 -67 500 50M103 220C232 202 278 -39 499 69M150 220C268 193 309 -21 499 92M199 221C290 189 341 2 507 117M234 224C330 175 382 28 501 137M284 235C360 187 404 63 512 171"/>
+    </svg>
+    <div class="hero-top">
+      <div class="overview">
+        <div class="headline">
+          <h1 id="headline">读取检测状态…</h1>
+          <button id="modeButton" aria-haspopup="dialog" disabled>
+            <span id="mode">—</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+          </button>
+        </div>
+        <div class="schedule"><span id="probeModel">—</span><span id="parallel">—</span><span id="interval">—</span><span id="timing">—</span></div>
+      </div>
+      <div class="run-buttons">
+        <button id="once" class="launch once" aria-haspopup="dialog" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 2 3 11h6l-1 7 9-10h-6z"/></svg>立即检测
+        </button>
+        <button id="cancelOnce" class="launch stop" hidden disabled>取消本次检测</button>
+        <button id="toggle" class="launch" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path id="toggleIcon" d="M6 4 16 10 6 16Z"/></svg><span id="toggleLabel">开启自动检测</span>
+        </button>
+      </div>
+    </div>
+    <div class="policy">
+      <span id="policyHint">正在核对成员处理方式…</span>
+      <button id="policyEdit" aria-haspopup="dialog" disabled>切换处理方式</button>
+    </div>
+    <div class="stats">
+      <div><span>在池账号</span><strong id="count">—</strong></div>
+      <div><span>今日已收</span><strong id="today">—</strong></div>
+      <div><span>待确认</span><strong id="suspected">—</strong></div>
+      <div><span>已移出</span><strong id="isolated">—</strong></div>
+      <div><span>恢复观察</span><strong id="observing">—</strong></div>
+    </div>
+  </section>
+  <section id="batch" aria-label="本轮检测进度" hidden>
+    <div class="batch-header">
+      <strong id="phase" role="status"></strong>
+      <span id="elapsed"></span>
+      <span id="received"></span>
+    </div>
+    <progress id="runProgress" aria-label="已收到的账号结果"></progress>
+    <p id="batchMessage"></p>
+    <p id="batchNote" hidden></p>
+  </section>
+  <div class="strip">
+    <div><span id="background">正在同步服务成员…</span><span id="scheduledToday"></span><span id="synced"></span></div>
+    <button id="sync" class="bare" disabled>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 4v5h-5M3 16v-5h5M4 7a7 7 0 0 1 12-1l1 3M3 11l1 3a7 7 0 0 0 12-1"/></svg>同步成员
+    </button>
+  </div>
+  <div class="notice" id="attention" role="status" hidden></div>
+  <div class="notice green" id="activityLine" role="status" hidden></div>
+  <section class="panel" aria-label="账号与检测记录">
+    <div class="panel-head">
+      <nav aria-label="切换内容">
+        <button id="poolTab" aria-controls="poolView" aria-pressed="true">账号池</button>
+        <button id="logTab" aria-controls="logView" aria-pressed="false">检测记录</button>
+      </nav>
+      <div class="actions">
+        <button id="inspect" class="bare" disabled>检查后台</button>
+        <button id="demo" class="bare" disabled>离线演示</button>
+      </div>
+    </div>
+    <div id="poolView">
+      <div class="tools" id="poolTools" hidden>
+        <input type="search" id="search" placeholder="搜索账号或短编号" aria-label="搜索账号或短编号" autocomplete="off">
+        <select id="memberStatus" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="untested">未检测</option>
+          <option value="checked">已检测</option>
+          <option value="normal">正常</option>
+          <option value="suspected">待确认</option>
+          <option value="isolated">已移出</option>
+          <option value="observing">观察中</option>
+          <option value="paused">原版已暂停</option>
+          <option value="pending">变更待核实</option>
+          <option value="unavailable">不可检测</option>
+          <option value="protected">受保护 · 仅提醒</option>
+        </select>
+        <span id="poolOverview" class="sub"></span>
+        <span id="memberCount" class="sub"></span>
+      </div>
+      <div id="empty" class="empty">正在同步原版 Cockpit 的 API 成员…</div>
+      <div id="members"></div>
+    </div>
+    <div id="logView" hidden>
+      <div class="tools">
+        <select id="logMember" aria-label="按账号筛选记录"><option value="">全部账号</option></select>
+        <select id="logResult" aria-label="按结果筛选">
+          <option value="">全部结果</option>
+          <option>通过</option>
+          <option>答错</option>
+          <option value="other">未判定及其他</option>
+        </select>
+        <input type="date" id="logDay" aria-label="按本地日期筛选">
+        <button class="bare" id="clearFilters">重置</button>
+        <span id="logCount" class="sub"></span>
+      </div>
+      <div id="logs"></div>
+    </div>
+  </section>
+  <footer>关闭窗口可释放界面资源，后台检测照常运行。左键点击托盘图标可重新打开。请保持 Cockpit 运行。</footer>
+</main>
+<dialog id="cfg" aria-labelledby="cfgTitle">
+  <form id="cfgForm">
+    <h2 id="cfgTitle">检测设置</h2>
+    <p id="cfgIntro"></p>
+    <label>检测到连续答错时
+      <select id="modePick">
+        <option value="monitor">仅监测 · 不自动改动账号池</option>
+        <option value="auto">自动移出 · 恢复后加回</option>
+      </select>
+    </label>
+    <p id="modeInfo" class="note"></p>
+    <label>检测模型 ID<input id="model" required maxlength="100" placeholder="gpt-5.6-luna" autocomplete="off" spellcheck="false"></label>
+    <div class="fields">
+      <label>推理强度
+        <select id="effort">
+          <option value="low">低 · Low</option>
+          <option value="medium">中 · Medium</option>
+          <option value="high">高 · High</option>
+          <option value="xhigh">超高 · XHigh</option>
+        </select>
+      </label>
+      <label>检测周期
+        <select id="period">
+          <option value="1">每 1 小时</option>
+          <option value="3">每 3 小时</option>
+          <option value="6">每 6 小时</option>
+          <option value="12">每 12 小时</option>
+        </select>
+      </label>
+      <label>并发数
+        <select id="concurrency" required aria-describedby="concurrencyHelp">
+          <option value="1">1 路串行</option>
+          <option value="2" selected>2 路并发</option>
+        </select>
+      </label>
+    </div>
+    <p id="concurrencyHelp"></p>
+    <p id="settingsEstimate"></p>
+    <p id="saveError" class="notice red" role="alert" hidden></p>
+    <div class="foot"><button type="button" data-close>取消</button><button id="save" class="primary">保存设置</button></div>
+  </form>
+</dialog>
+<dialog id="preview" aria-labelledby="previewTitle">
+  <h2 id="previewTitle">开启自动检测</h2>
+  <p id="previewDescription"></p>
+  <div id="estimate" class="estimate" aria-label="预计请求次数">
+    <div><span>本轮预计</span><strong id="perRound">—</strong></div>
+    <div id="dailyEstimate"><span>常规约</span><strong id="perDay">—</strong></div>
+  </div>
+  <p id="usage"></p>
+  <h3 id="recipients">本轮账号</h3>
+  <ul id="targetList" aria-labelledby="recipients"></ul>
+  <p id="previewMessage" hidden></p>
+  <p id="previewMode" class="note"></p>
+  <p id="previewError" class="notice red" role="alert" hidden></p>
+  <div class="foot"><button type="button" id="back" data-close autofocus>取消</button><button id="activate" class="primary" disabled>确认开启</button></div>
+</dialog>
+<dialog id="info" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">使用说明</h2>
+  <ol>
+    <li>保持原版 Cockpit 和 API 服务运行。「立即检测」只跑一轮，不开启或推迟定时任务；「开启自动检测」按设定周期运行。两者都会先列出检测名单和预计请求次数，无需手建任务或另填 Key。</li>
+    <li>「检测设置」可选 1 路串行或 2 路并发。2 路会同时向 Cockpit 提交两个不同账号的任务，实际执行时间取决于 Cockpit 调度和服务端响应。进度条显示收到的结果数，判分详情见「检测记录」。</li>
+    <li>并发请求更集中，可能触发限流。遇到 HTTP 429 会取消本轮剩余安排、暂停新检测 30 分钟，不自动重试，也不算答错。已发出的请求可能仍会完成。单次异常不能用来判断账号被封或模型能力下降。</li>
+    <li>默认只监测，不自动移出或加回。点「切换处理方式」可选择「自动移出 · 恢复后加回」。若未开启自动检测，立即检测只监测；若已开启，则沿用当前模式。</li>
+    <li>自动检测中首次明确答错后，最早 5 分钟再测，当前轮尚未结束时需等待。过早的单次检测不作为复测依据。自动移出还要求再次明确答错、有可用备用账号且该账号未受保护。传输异常、格式错误不算答错。</li>
+    <li>自动移出的成员会按 30 分钟、1 小时、2 小时、4 小时的间隔复测。通过后加回并观察 2 小时，观察期内再次答错可能直接移出。手动「移出 API」的成员只可手动加回，不会自动复测或恢复。移出不删除账号，加回后成员顺序或单号策略可能变化。</li>
+    <li>点 × 关闭窗口可释放界面资源，不会退出托盘守护。要停发请点「停止自动检测」。完全退出时，守护会尝试撤下自己的任务。若意外中断，请在 Cockpit 的「唤醒任务」中核对并暂停守护留下的任务。</li>
+  </ol>
+  <p class="note">参考解为 21 颗（12 颗五角星、9 颗圆形）。单次答题不代表模型整体能力。离线演示不发请求、不改账号池。</p>
+  <div class="foot"><button data-close class="primary">知道了</button></div>
+</dialog>
+<dialog id="lab" aria-labelledby="labTitle">
+  <h2 id="labTitle">离线演示</h2>
+  <p>用两个模拟账号演示自动移出与加回，不消耗额度，不改变真实账号。</p>
+  <ol id="demoList"></ol>
+  <div class="foot"><button data-close class="primary">完成</button></div>
+</dialog>
+<dialog id="evidence" aria-labelledby="evidenceTitle">
+  <h2 id="evidenceTitle">检测详情</h2>
+  <dl id="details"></dl>
+  <p>单次答错不代表模型整体能力下降。</p>
+  <div class="foot"><button data-close class="primary">关闭</button></div>
+</dialog>
+<dialog id="diagnostics" aria-labelledby="diagnosticsTitle">
+  <h2 id="diagnosticsTitle">后台检查</h2>
+  <p id="checkResult" role="status"></p>
+  <dl id="diagnosticDetails"></dl>
+  <div class="foot"><button data-close class="primary">关闭</button></div>
+</dialog>
+<dialog id="ask" aria-labelledby="askTitle" aria-describedby="askText">
+  <h2 id="askTitle"></h2>
+  <p id="askText"></p>
+  <div class="foot"><button id="cancel" autofocus>取消</button><button class="primary" id="accept">确认</button></div>
+</dialog>
+<div id="toast" hidden role="status"></div>
+</body>
+</html>

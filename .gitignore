@@ -52,3 +52,6 @@ docs/plugin-architecture-proposal.md
 .qoder/
 
 sidecars/mihomo/bin/
+
+# Local builds and release checks
+/artifacts/

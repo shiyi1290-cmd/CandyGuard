@@ -105,7 +105,6 @@ pub(crate) mod codex_guardian_budget_repair;
 pub mod codex_instance;
 pub mod codex_profile_copy;
 pub mod codex_local_access;
-pub mod codex_quality_guard;
 pub(crate) mod codex_remote_service;
 pub(crate) mod codex_request_summary;
 pub mod codex_native_api;

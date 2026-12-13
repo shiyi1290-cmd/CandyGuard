@@ -46,15 +46,6 @@ import { CodexImageForwardConfig } from "../components/CodexImageForwardConfig";
 import { CodexImageModelSelect } from "../components/CodexImageModelConfig";
 import { CodexAccountPoolHealthModal } from "../components/CodexAccountPoolHealthModal";
 import { CodexNamedAccountPools } from "../components/codex/CodexNamedAccountPools";
-import { CodexMemberQualityBadge } from "../components/codex/CodexMemberQualityBadge";
-import {
-  CodexQualityGuardEvidenceModal,
-  CodexQualityGuardPanel,
-} from "../components/codex/CodexQualityGuardPanel";
-import {
-  isQualityGuardEligibleAccount,
-  resolveMemberQualityStatus,
-} from "../services/codexQualityGuardService";
 import { CodexStatsRangePicker } from "../components/CodexStatsRangePicker";
 import { CodexUsageTrend } from "../components/codex/CodexUsageTrend";
 import { CodexApiServiceAddAccount } from "../components/codex/CodexApiServiceAddAccount";
@@ -82,7 +73,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
     dismissInspectionNotice,
     accessScopeOptions,
     accountConcurrencyWaitDraft,
-    accountDisplayNames,
     accountModelMappingDrafts,
     accountModelMappingError,
     accountModelMappingsOpen,
@@ -216,20 +206,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
     pricingRepriceProgress,
     pricingRepriceStatusText,
     proxyInput,
-    qualityGuardBusy,
-    qualityGuardForceDisableConfirmNonce,
-    qualityGuardHistoryModal,
-    qualityGuardLoadError,
-    qualityGuardProbingAccountIds,
-    qualityGuardState,
-    handleCloseQualityGuardHistory,
-    handleConsumeQualityGuardDisableConfirm,
-    handleInspectQualityGuardHistory,
-    handleProbeQualityGuardAccount,
-    handleProbeQualityGuardPool,
-    handleRestoreQualityGuardAccount,
-    handleRetryQualityGuardLoad,
-    handleUpdateQualityGuardConfig,
     quotaPoolSummary,
     reloadState,
     removeAccountModelMappingRow,
@@ -348,23 +324,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
     </span>;
   };
   const displayPoolHealth = summarizeAccountPoolHealth(localAccessAccounts, memberIds, state);
-  const hasEligibleQualityGuardMembers = useMemo(
-    () =>
-      displayMemberAccounts.some((account) =>
-        isQualityGuardEligibleAccount(account, collection),
-      ),
-    [displayMemberAccounts, collection],
-  );
-  const resolveQualityGuardAccountLabel = (accountId: string) => {
-    const record = qualityGuardState?.accounts?.[accountId];
-    const mapped =
-      accountDisplayNames.get(accountId) ??
-      (record ? accountDisplayNames.get(record.sourceAccountId) : undefined) ??
-      (collection?.officialAccountSourceIds?.[accountId]
-        ? accountDisplayNames.get(collection.officialAccountSourceIds[accountId])
-        : undefined);
-    return maskAccountText(mapped || accountId);
-  };
   const busy = controllerBusy;
   const claudeCodeAliasDraft = activeTab === "models" && collection?.accountIds.length
     ? appendClaudeCodeModelAliases(modelAliasesText, modelIds)
@@ -1709,22 +1668,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
         {activeTab === "accounts" && (
           <div className="codex-api-service-grid accounts">
             {overload.error && <p role="status">{t("codex.overload.countUnavailable")}</p>}
-            <CodexQualityGuardPanel
-              qualityState={qualityGuardState}
-              collection={collection}
-              modelIds={modelIds}
-              hasEligibleMembers={hasEligibleQualityGuardMembers}
-              busy={busy || qualityGuardBusy}
-              loadError={qualityGuardLoadError}
-              forceDisableConfirmNonce={qualityGuardForceDisableConfirmNonce}
-              resolveAccountLabel={resolveQualityGuardAccountLabel}
-              formatDateTime={formatDateTime}
-              formatLatencyMs={formatLatencyMs}
-              onRetryLoad={handleRetryQualityGuardLoad}
-              onConsumeForceDisableConfirm={handleConsumeQualityGuardDisableConfirm}
-              onUpdateConfig={handleUpdateQualityGuardConfig}
-              onProbePool={handleProbeQualityGuardPool}
-            />
             <section className="codex-api-service-panel">
               <div className="codex-api-service-panel-head">
                 <h2>
@@ -1804,17 +1747,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                       parseModelRuleText(
                         accountModelRuleDrafts[account.id] ?? "",
                       ).length;
-                    const qualityStatus = resolveMemberQualityStatus({
-                      accountId: account.id,
-                      qualityState: qualityGuardState,
-                      collection,
-                      serviceMembers: state?.serviceMembers,
-                      probingAccountIds: qualityGuardProbingAccountIds,
-                    });
-                    const qualityEligible = isQualityGuardEligibleAccount(
-                      account,
-                      collection,
-                    );
                     return (
                       <div
                         key={account.id}
@@ -1860,25 +1792,23 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                             })}
                           </span>
                           <span>
-                            {qualityStatus.isManualPaused
+                            {collection?.pausedAccountIds?.includes(account.id)
                               ? t("codex.localAccess.accountPoolHealth.paused")
-                              : qualityStatus.isQualityQuarantined
-                                ? t("codex.qualityGuard.status.quarantined")
-                                : health?.cooldowns.length
-                                  ? t("codex.localAccess.healthCooldown", {
-                                      count: health.cooldowns.length,
-                                      defaultValue: "冷却 {{count}}",
-                                    })
-                                  : health && !health.available
-                                    ? t(
-                                        health.schedulerReason === "unauthorized"
-                                          ? "codex.apiService.accountHealth.authError"
-                                          : "codex.apiService.accountHealth.unavailable",
-                                        health.schedulerReason === "unauthorized"
-                                          ? "鉴权异常"
-                                          : "暂不可用",
-                                      )
-                                    : t("codex.localAccess.healthAvailable", "可用")}
+                              : health?.cooldowns.length
+                              ? t("codex.localAccess.healthCooldown", {
+                                  count: health.cooldowns.length,
+                                  defaultValue: "冷却 {{count}}",
+                                })
+                              : health && !health.available
+                                ? t(
+                                    health.schedulerReason === "unauthorized"
+                                      ? "codex.apiService.accountHealth.authError"
+                                      : "codex.apiService.accountHealth.unavailable",
+                                    health.schedulerReason === "unauthorized"
+                                      ? "鉴权异常"
+                                      : "暂不可用",
+                                  )
+                                : t("codex.localAccess.healthAvailable", "可用")}
                           </span>
                           <span>
                             {(isCodexChatgptPlanAccount(account) || Boolean(collection?.officialAccountBindings?.[account.id]))
@@ -1911,20 +1841,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                             </span>
                           )}
                         </div>
-                        {qualityEligible && (
-                          <CodexMemberQualityBadge
-                            accountId={qualityStatus.targetAccountId}
-                            record={qualityStatus.record}
-                            status={qualityStatus.status}
-                            isQualityQuarantined={qualityStatus.isQualityQuarantined}
-                            isRunningProbe={qualityStatus.isRunningProbe}
-                            isQueuedProbe={qualityStatus.isQueuedProbe}
-                            disabled={busy || qualityGuardBusy}
-                            onProbe={handleProbeQualityGuardAccount}
-                            onRestore={handleRestoreQualityGuardAccount}
-                            onInspectHistory={handleInspectQualityGuardHistory}
-                          />
-                        )}
                         {collection && !collection.officialAccountBindings?.[account.id]
                           && collection.accountIds.includes(account.id)
                           && !isCodexApiKeyAccount(account) && !isCodexAgentIdentityAccount(account)
@@ -2438,25 +2354,21 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                             })}
                           </span>
                           <span>
-                            {collection?.pausedAccountIds?.includes(account.id)
-                              ? t("codex.localAccess.accountPoolHealth.paused")
-                              : collection?.qualityQuarantinedAccountIds?.includes(account.id)
-                                ? t("codex.qualityGuard.status.quarantined")
-                                : health?.cooldowns.length
-                                  ? t("codex.localAccess.healthCooldown", {
-                                      count: health.cooldowns.length,
-                                      defaultValue: "冷却 {{count}}",
-                                    })
-                                  : health && !health.available
-                                    ? t(
-                                        health.schedulerReason === "unauthorized"
-                                          ? "codex.apiService.accountHealth.authError"
-                                          : "codex.apiService.accountHealth.unavailable",
-                                        health.schedulerReason === "unauthorized"
-                                          ? "鉴权异常"
-                                          : "暂不可用",
-                                      )
-                                    : t("codex.localAccess.healthAvailable", "可用")}
+                            {health?.cooldowns.length
+                              ? t("codex.localAccess.healthCooldown", {
+                                  count: health.cooldowns.length,
+                                  defaultValue: "冷却 {{count}}",
+                                })
+                              : health && !health.available
+                                ? t(
+                                    health.schedulerReason === "unauthorized"
+                                      ? "codex.apiService.accountHealth.authError"
+                                      : "codex.apiService.accountHealth.unavailable",
+                                    health.schedulerReason === "unauthorized"
+                                      ? "鉴权异常"
+                                      : "暂不可用",
+                                  )
+                                : t("codex.localAccess.healthAvailable", "可用")}
                           </span>
                           <span>
                             {(isCodexChatgptPlanAccount(account) || Boolean(collection?.officialAccountBindings?.[account.id]))
@@ -3853,7 +3765,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
         isOpen={healthModalOpen}
         accountIds={memberIds}
         pausedAccountIds={collection?.pausedAccountIds}
-        qualityQuarantinedAccountIds={collection?.qualityQuarantinedAccountIds}
         officialAccountBindings={collection?.officialAccountBindings}
         accounts={accounts}
         accountHealth={state?.accountHealth ?? []}
@@ -3870,17 +3781,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
           setHealthModalOpen(false);
           requestCodexOpenAddAccount({ targetAccountId: accountId, tab: "tempLogin" });
         }}
-      />
-
-      <CodexQualityGuardEvidenceModal
-        open={qualityGuardHistoryModal !== null}
-        records={qualityGuardHistoryModal?.records ?? []}
-        loading={qualityGuardHistoryModal?.loading ?? false}
-        error={qualityGuardHistoryModal?.error ?? ""}
-        resolveAccountLabel={resolveQualityGuardAccountLabel}
-        formatDateTime={formatDateTime}
-        formatLatencyMs={formatLatencyMs}
-        onClose={handleCloseQualityGuardHistory}
       />
 
       <CodexLocalAccessModal

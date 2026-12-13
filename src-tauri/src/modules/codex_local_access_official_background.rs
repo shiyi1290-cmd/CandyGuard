@@ -113,12 +113,13 @@ async fn run_official_background_chat(
     instructions: &str,
     purpose: &str,
     on_delta: impl Fn(String),
-) -> Result<(PelicanChatOutput, u16, u64), String> {
+) -> Result<(PelicanChatOutput, u16), String> {
     timeout(PELICAN_TOTAL_TIMEOUT, async {
-        let (token, authorization_revision, credential_revision) =
-            crate::modules::chatgpt_plan::background_inference_snapshot(
+        let (token, authorization_revision) =
+            crate::modules::chatgpt_plan::inference_snapshot_for_source(
                 &authorization.registration_id,
                 &authorization.account.id,
+                false,
             )
             .await?;
         let url = crate::modules::chatgpt_plan::inference_url("/responses");
@@ -186,7 +187,7 @@ async fn run_official_background_chat(
             .map_err(|error| error.replace(&token, "[redacted]"))?;
         output.uses_official_authorization = true;
         output.quota = None;
-        Ok((output, status.as_u16(), credential_revision))
+        Ok((output, status.as_u16()))
     })
     .await
     .map_err(|_| "CHATGPT_PLAN_TIMEOUT".to_string())?
@@ -207,7 +208,7 @@ async fn run_bound_official_wakeup(
         .filter(|value| !value.is_empty())
         .unwrap_or("medium");
     let started_at = Instant::now();
-    let (output, http_status, _) =
+    let (output, http_status) =
         run_official_background_chat(&authorization, model, effort, prompt, "", "wakeup", |_| {})
             .await?;
     if output.reply.trim().is_empty() {

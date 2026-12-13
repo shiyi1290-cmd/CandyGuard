@@ -157,9 +157,6 @@ pub async fn save_local_access_accounts_with_official_bindings(
                 .collect::<HashSet<_>>();
             remove_account_refs_from_collection(&mut next, &removed);
             next.account_ids = account_ids.clone();
-            next.quality_quarantined_account_ids.retain(|id| {
-                next.official_account_bindings.get(id) == bindings.get(id)
-            });
             next.official_account_bindings = bindings.clone();
             next.paused_account_ids
                 .retain(|id| account_ids.contains(id) && !snapshots.contains_key(id));

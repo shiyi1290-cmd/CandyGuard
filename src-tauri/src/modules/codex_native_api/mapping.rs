@@ -931,26 +931,6 @@ async fn route(
     super::execution::route(state, caller, request).await
 }
 
-pub(super) async fn select_unpaused(
-    state: &AppState, caller: &Caller, request: &mut ImageRouteRequest,
-) -> Result<ImageRoute, ServiceError> {
-    loop {
-        match state.host.image_route(caller, request.clone()).await {
-            Err(error) if request.target_account_id.is_none()
-                && request.preferred_account_id.is_none()
-                && error.upstream_not_sent && error.code == "account_paused" =>
-            {
-                let Some(id) = error.local_rejected_account_id.as_ref() else { return Err(error) };
-                if id.trim().is_empty() || request.excluded_account_ids.contains(id) {
-                    return Err(error);
-                }
-                request.excluded_account_ids.push(id.clone());
-            }
-            result => return result,
-        }
-    }
-}
-
 /// Exclude only a locally rejected, unsent candidate. Scope and authorization
 /// are re-evaluated by the host for every selection, and each identity is tried
 /// at most once within the same opening deadline.
@@ -966,11 +946,10 @@ async fn route_skipping_local_quota(
             Ok(selected) => return Ok(selected),
             Err(error)
                 if allow_reselect
-                    && (error.code != "account_paused" || request.preferred_account_id.is_none())
                     && error.upstream_not_sent
                     && matches!(
                         error.code,
-                        "quota_reserved" | "official_fallback_authorization_changed" | "account_paused"
+                        "quota_reserved" | "official_fallback_authorization_changed"
                     ) =>
             {
                 let Some(account_id) = error.local_rejected_account_id.as_ref() else {
@@ -1714,7 +1693,7 @@ async fn retry_other_account_inner(
         let selected = loop {
             let selected = super::execution::within(
                 state,
-                select_unpaused(state, &prepared.caller, &mut image_request),
+                state.host.image_route(&prepared.caller, image_request.clone()),
             ).await?;
             if image_request.excluded_account_ids.contains(&selected.route.account_id) {
                 return Err(ServiceError::new(
@@ -1811,7 +1790,9 @@ async fn retry_cooldown_round_inner(
         image_request.preferred_account_id = pinned.clone();
         let selected = super::execution::within(
             state,
-            select_unpaused(state, &prepared.caller, &mut image_request),
+            state
+                .host
+                .image_route(&prepared.caller, image_request.clone()),
         )
         .await?;
         if selected.route.chatgpt != prepared.route.chatgpt {

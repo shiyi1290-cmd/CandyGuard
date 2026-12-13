@@ -24,8 +24,6 @@ use super::{
     ImagePart, ImageRequest,
 };
 
-use super::super::mapping::select_unpaused;
-
 pub(crate) async fn generations(State(state): State<Arc<AppState>>, request: Request) -> Response {
     handle(state, request, ImageOperation::Generation)
         .await
@@ -107,7 +105,7 @@ async fn handle_prepared(
     mut request: ImageRequest,
     mut tracker: RequestTracker,
 ) -> Result<Response, ServiceError> {
-    let mut route_request = ImageRouteRequest {
+    let route_request = ImageRouteRequest {
         model: request.model.clone(),
         responses_model: None,
         edit: request.operation == ImageOperation::Edit,
@@ -122,7 +120,7 @@ async fn handle_prepared(
     let prepared = async {
         let selected = super::super::execution::within(
             &state,
-            select_unpaused(&state, &caller, &mut route_request),
+            state.host.image_route(&caller, route_request.clone()),
         )
         .await?;
         if !selected.route.chatgpt
@@ -1046,7 +1044,7 @@ impl Execution {
                 .budget
                 .run(super::super::execution::within(
                     &self.state,
-                    select_unpaused(&self.state, &self.caller, &mut request),
+                    self.state.host.image_route(&self.caller, request.clone()),
                 ))
                 .await;
             let selected = match result {
@@ -1152,7 +1150,7 @@ impl Execution {
         let mut stop = self.state.stop.clone();
         let selected = tokio::select! {
             _=stop.wait()=>return Err(stopping_error()),
-            result=deadline::timeout_at(deadline,select_unpaused(&self.state, &self.caller, &mut request))=>result.map_err(|_|super::super::retry::total_timeout())??,
+            result=deadline::timeout_at(deadline,self.state.host.image_route(&self.caller,request.clone()))=>result.map_err(|_|super::super::retry::total_timeout())??,
         };
         if selected.route.chatgpt != self.selected.route.chatgpt
             || selected.main_model.is_some() != self.selected.main_model.is_some()

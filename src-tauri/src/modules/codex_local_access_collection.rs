@@ -179,8 +179,7 @@ fn migrate_gateway_defaults_on_disk(
         let updated = serde_json::to_value(&next).map_err(|error| error.to_string())?;
         let fields = document.as_object_mut().ok_or("Invalid API service configuration")?;
         for key in [
-            "officialAccountBindings", "pausedAccountIds", "qualityQuarantinedAccountIds",
-            "imageGenerationAccountPolicies",
+            "officialAccountBindings", "pausedAccountIds", "imageGenerationAccountPolicies",
             "chatgptPlanCodexImagePolicies", "chatgptPlanServiceRevision", "updatedAt",
         ] {
             match updated.get(key) {
@@ -208,7 +207,6 @@ fn old_official_members_switch_to_local_without_losing_membership_or_scopes() {
         "officialAccountBindings": {"source": "registration"},
         "officialAccountSourceIds": {"chatgpt_plan_legacy": "source"},
         "pausedAccountIds": ["other"],
-        "qualityQuarantinedAccountIds": ["other"],
         "imageGenerationAccountPolicies": {"source": "disabled"},
         "chatgptPlanCodexImagePolicies": {"source": "enabled"},
         "chatgptPlanServiceRevision": 5,
@@ -218,7 +216,6 @@ fn old_official_members_switch_to_local_without_losing_membership_or_scopes() {
     let loaded = load_collection_for_runtime_from_path(&path).unwrap().unwrap();
     assert_eq!(loaded.account_ids, ["source", "other", "chatgpt_plan_legacy"]);
     assert_eq!(loaded.paused_account_ids, ["other", "chatgpt_plan_legacy"]);
-    assert_eq!(loaded.quality_quarantined_account_ids, ["other"]);
     assert_eq!(active_service_account_ids(&loaded, loaded.account_ids.clone()), ["source"]);
     assert_eq!(
         service_member_snapshot(&loaded).iter().map(|member| member.mode.as_str()).collect::<Vec<_>>(),
@@ -284,14 +281,6 @@ fn save_collection_to_path(
                             .filter(|id| next.account_ids.contains(id))
                             .collect();
                     }
-                    // Absence is also authoritative: a restore omits the empty list.
-                    next.quality_quarantined_account_ids = current
-                        .get("qualityQuarantinedAccountIds")
-                        .map(|ids| serde_json::from_value::<Vec<String>>(ids.clone()))
-                        .transpose()
-                        .map_err(|_| "QUALITY_GUARD_INVALID_COLLECTION")?
-                        .unwrap_or_default();
-                    next.quality_quarantined_account_ids.retain(|id| next.account_ids.contains(id));
                     if let Some(fingerprints) = current.get("serviceAccountIdentityFingerprints") {
                         next.service_account_identity_fingerprints =
                             serde_json::from_value(fingerprints.clone())
@@ -564,7 +553,6 @@ fn load_stats_from_disk() -> Result<CodexLocalAccessStats, String> {
                 .into_iter()
                 .filter(|event| event.timestamp >= retention_since)
             {
-                note_quality_guard_traffic(&event);
                 apply_snapshot_usage_event_to_current_windows(&mut parsed, event, now);
             }
         }
@@ -2093,7 +2081,7 @@ fn sanitize_collection_with_accounts(
             )
         })
         .collect();
-    let paused_ids: HashSet<String> = effective_paused_account_ids(collection).into_iter().collect();
+    let paused_ids: HashSet<String> = collection.paused_account_ids.iter().cloned().collect();
     let keep_reference = |id: &str, valid_ids: &HashSet<String>| {
         !explicitly_deleted_ids.contains(id)
             && (paused_ids.contains(id)
@@ -2126,10 +2114,6 @@ fn sanitize_collection_with_accounts(
         collection.account_ids = deduped;
         changed = true;
     }
-
-    let quality_count = collection.quality_quarantined_account_ids.len();
-    collection.quality_quarantined_account_ids.retain(|id| collection.account_ids.contains(id));
-    changed |= quality_count != collection.quality_quarantined_account_ids.len();
 
     // 生图转发账号池接受 OAuth 和匹配当前图片模型的 API Key。
     let before_image_accounts = collection.image_generation_account_ids.clone();
@@ -2280,7 +2264,6 @@ async fn ensure_runtime_loaded_without_start_with_profile_restore(
                 chatgpt_plan_codex_image_policies: HashMap::new(),
                 chatgpt_plan_service_revision: 0,
                 paused_account_ids: Vec::new(),
-                quality_quarantined_account_ids: Vec::new(),
                 official_account_source_ids: HashMap::new(),
             official_account_bindings: HashMap::new(),
         service_account_identity_fingerprints: HashMap::new(),
@@ -2297,7 +2280,6 @@ async fn ensure_runtime_loaded_without_start_with_profile_restore(
                 account_quota_floors: HashMap::new(),
                 account_speeds: HashMap::new(),
                 account_concurrency_limits: HashMap::new(),
-                default_model: String::new(),
                 model_aliases: Vec::new(),
                 suppress_oauth_model_alias: false,
                 model_pricing_version: DEFAULT_MODEL_PRICING_VERSION,
@@ -2352,9 +2334,6 @@ async fn ensure_runtime_loaded_without_start_with_profile_restore(
         sort_usage_accounts(&mut loaded_stats.accounts);
         sort_usage_models(&mut loaded_stats.models);
         sort_usage_api_keys(&mut loaded_stats.api_keys);
-        for event in &loaded_stats.events {
-            note_quality_guard_traffic(event);
-        }
         loaded_stats.events.sort_by_key(|event| event.timestamp);
         if loaded_stats.events.len() > STATE_RECENT_USAGE_EVENT_LIMIT {
             let remove_count = loaded_stats.events.len() - STATE_RECENT_USAGE_EVENT_LIMIT;

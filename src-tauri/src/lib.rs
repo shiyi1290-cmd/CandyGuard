@@ -518,7 +518,6 @@ pub fn run() {
             });
 
             tauri::async_runtime::spawn(modules::codex_model_catalog::initialize());
-            modules::codex_quality_guard::start(app.handle().clone());
             tauri::async_runtime::spawn(async {
                 modules::codex_local_access::restore_local_access_gateway().await;
             });
@@ -837,12 +836,6 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
-            commands::codex_quality_guard_commands::codex_quality_guard_get_state,
-            commands::codex_quality_guard_commands::codex_quality_guard_update_config,
-            commands::codex_quality_guard_commands::codex_quality_guard_probe_account,
-            commands::codex_quality_guard_commands::codex_quality_guard_probe_pool,
-            commands::codex_quality_guard_commands::codex_quality_guard_restore_account,
-            commands::codex_quality_guard_commands::codex_quality_guard_get_account_history,
             commands::codex_pelican::codex_pelican_start,
             commands::codex_pelican::codex_pelican_retry,
             commands::codex_pelican::codex_pelican_active,
@@ -2121,7 +2114,6 @@ pub fn run() {
                 }
             }
             RunEvent::Exit => {
-                modules::codex_quality_guard::stop();
                 let first_shutdown = modules::app_lifecycle::begin_shutdown();
                 if first_shutdown {
                     commands::codex_instance::restore_mixed_model_profiles_for_app_exit();

@@ -38,7 +38,7 @@ pub(crate) async fn responses(
             return Err(error);
         }
     };
-    let mut route_request = ImageRouteRequest {
+    let route_request = ImageRouteRequest {
         model: request.model.clone(),
         responses_model: input
             .body
@@ -57,7 +57,7 @@ pub(crate) async fn responses(
     };
     let selected = super::super::execution::within(
         &state,
-        super::super::mapping::select_unpaused(&state, &input.caller, &mut route_request),
+        state.host.image_route(&input.caller, route_request.clone()),
     )
     .await;
     let selected = match selected {

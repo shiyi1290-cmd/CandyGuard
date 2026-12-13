@@ -17,7 +17,6 @@ import { presentWindowsOperationError } from "../utils/windowsOperationDialog";
 import { setCodexGroupAccounts, deleteCodexGroup, removeAccountsFromCodexGroup } from "../services/codexAccountGroupService";
 import { formatCodexLoginProvider, getCodexAuthMetadata, getCodexPlanFilterKey, getCodexSubscriptionPresentationForAccount, isCodexApiKeyAccount, isCodexNewApiAccount, isCodexTeamLikePlan, type CodexQuotaErrorInfo } from "../types/codex";
 import { canAddCodexAccountToLocalAccess, filterCodexLocalAccessAccountIds } from "../utils/codexLocalAccessAccounts";
-import { getEffectivePersistedPausedAccountIds } from "../services/codexQualityGuardService";
 import { extractCodexQuotaErrorCode, extractCodexQuotaErrorStatusCode, isVerboseCodexQuotaErrorMessage, summarizeCodexQuotaErrorMessage } from "../utils/codexQuotaError";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
 import { withCodexRemotePresentation } from '../utils/codexRemotePresentation';
@@ -632,8 +631,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       localAccessAccountPoolHealthSummary.available <
       localAccessAccountPoolHealthSummary.total ||
       localAccessAccountPoolHealthSummary.abnormal > 0 ||
-      localAccessAccountPoolHealthSummary.cooldown > 0 ||
-      (localAccessAccountPoolHealthSummary.qualityQuarantined ?? 0) > 0;
+      localAccessAccountPoolHealthSummary.cooldown > 0;
     const localAccessQuotaPoolLabels = useMemo(
       () => ({
         weekly: t("codex.localAccess.quotaPool.weeklyShort", "周"),
@@ -1088,7 +1086,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
               : filterCodexLocalAccessAccountIds(
                   accountIds,
                   accounts,
-                  getEffectivePersistedPausedAccountIds(localAccessCollection),
+                  localAccessCollection?.pausedAccountIds?.filter((id) => localAccessCollection.accountIds.includes(id)),
                 );
           if (accountIds.length > 0 && filteredAccountIds.length === 0) {
             throw new Error(
@@ -1129,14 +1127,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
           setLocalAccessSaving(false);
         }
       },
-      [
-        accounts,
-        setMessage,
-        t,
-        localAccessCollection?.accountIds,
-        localAccessCollection?.pausedAccountIds,
-        localAccessCollection?.qualityQuarantinedAccountIds,
-      ],
+      [accounts, setMessage, t, localAccessCollection?.pausedAccountIds, localAccessCollection?.accountIds],
     );
   
     const tierCounts = useMemo(() => {

@@ -269,7 +269,6 @@ export interface LocalAccessAccountPoolHealthSummary {
   missing: number;
   authError: number;
   quotaLimited: number;
-  qualityQuarantined?: number;
 }
 
 export const ABNORMAL_LOCAL_ACCESS_ACCOUNT_FAILURE_CATEGORIES = new Set([

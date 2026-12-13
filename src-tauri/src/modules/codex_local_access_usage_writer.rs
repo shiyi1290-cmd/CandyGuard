@@ -115,7 +115,6 @@ fn usage_log_admission() -> Result<(), native_contract::ServiceError> {
 }
 
 async fn queue_local_access_usage_event(event: CodexLocalAccessUsageEvent) -> Result<(), String> {
-    note_quality_guard_traffic(&event);
     let result = async {
         let epoch = REQUEST_LOG_WRITE_EPOCH.load(Ordering::Acquire);
         if event.local_rejection

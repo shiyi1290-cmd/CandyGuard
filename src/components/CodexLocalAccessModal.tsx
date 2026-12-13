@@ -93,7 +93,6 @@ import {
 } from "./MultiSelectFilterDropdown";
 import { SingleSelectDropdown } from "./SingleSelectDropdown";
 import { CodexImageModelSelect } from "./CodexImageModelConfig";
-import { getEffectivePersistedPausedAccountIds } from "../services/codexQualityGuardService";
 import { CodexRequestPayloadSetting } from "./codex/CodexRequestPayloadSetting";
 import { CodexMemberImagePolicy } from "./codex/CodexMemberImagePolicy";
 import { CodexImageForwardConfig } from "./CodexImageForwardConfig";
@@ -462,7 +461,6 @@ export function CodexLocalAccessModal({
       state?.accountPoolHealth,
       state?.recoverySuppressedAccountIds,
       collection?.pausedAccountIds,
-      collection?.qualityQuarantinedAccountIds,
       collection?.officialAccountBindings,
       state?.serviceMembers,
     ],
@@ -506,15 +504,14 @@ export function CodexLocalAccessModal({
         initialSelectedIds,
         completeLocalAccessAccounts,
         accountsLoaded,
-        getEffectivePersistedPausedAccountIds(collection),
+        collection?.pausedAccountIds?.filter((id) => collection.accountIds.includes(id)),
       ),
     [
       accountsLoaded,
       initialSelectedIds,
       completeLocalAccessAccounts,
-      collection?.accountIds,
       collection?.pausedAccountIds,
-      collection?.qualityQuarantinedAccountIds,
+      collection?.accountIds,
     ],
   );
 
@@ -1453,11 +1450,7 @@ export function CodexLocalAccessModal({
     try {
       const selectedIds = Array.from(selected);
       const isPersistedPausedMember = (id: string) =>
-        Boolean(
-          collection?.accountIds.includes(id) &&
-            (collection?.pausedAccountIds?.includes(id) ||
-              collection?.qualityQuarantinedAccountIds?.includes(id)),
-        );
+        collection?.pausedAccountIds?.includes(id) && collection.accountIds.includes(id);
       const missingIds = selectedIds.filter((id) =>
         !localAccessAccountById.has(id) && !isPersistedPausedMember(id),
       );
@@ -3926,7 +3919,6 @@ export function CodexLocalAccessModal({
         isOpen={healthModalOpen}
         accountIds={collection?.accountIds ?? []}
         pausedAccountIds={collection?.pausedAccountIds}
-        qualityQuarantinedAccountIds={collection?.qualityQuarantinedAccountIds}
         officialAccountBindings={collection?.officialAccountBindings}
         accounts={accounts}
         accountHealth={state?.accountHealth ?? []}

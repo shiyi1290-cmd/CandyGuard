@@ -447,23 +447,6 @@ fn native_error(status: u16, code: &'static str, message: &str) -> native_contra
     native_contract::ServiceError::new(status, code, message)
 }
 
-pub(crate) async fn evict_native_soft_bindings_for_account(account_id: &str) {
-    let host = gateway_runtime().lock().await.native_health_source.as_ref()
-        .and_then(std::sync::Weak::upgrade);
-    let Some(host) = host else { return };
-    let mut bindings = host.bindings.lock().await;
-    let mut order = host.binding_lru.lock().ok();
-    bindings.retain(|key, (id, at)| {
-        if id.as_str() != account_id {
-            return true;
-        }
-        if let Some(lru) = order.as_mut() {
-            lru.remove(&(*at, key.clone()));
-        }
-        false
-    });
-}
-
 async fn native_collection() -> Result<CodexLocalAccessCollection, native_contract::ServiceError> {
     gateway_runtime()
         .lock()

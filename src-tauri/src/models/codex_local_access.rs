@@ -863,8 +863,6 @@ impl Default for CodexLocalAccessMultiAgentConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexLocalAccessCollection {
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub default_model: String,
     pub enabled: bool,
     pub port: u16,
     pub api_key: String,
@@ -912,8 +910,6 @@ pub struct CodexLocalAccessCollection {
     pub chatgpt_plan_service_revision: u64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub paused_account_ids: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub quality_quarantined_account_ids: Vec<String>,
     /// Display-only origins. Actual route and checkpoint IDs remain independent.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub official_account_source_ids: HashMap<String, String>,
@@ -1743,10 +1739,6 @@ pub struct CodexLocalAccessServiceMember {
     pub account_id: String,
     pub mode: String,
     pub paused: bool,
-    #[serde(default)]
-    pub manual_paused: bool,
-    #[serde(default)]
-    pub quality_quarantined: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

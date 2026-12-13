@@ -1619,15 +1619,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                       ).size}
                     </span>
                   )}
-                  {Boolean(localAccessCollection?.qualityQuarantinedAccountIds?.length) && (
-                    <span className="codex-local-access-health-summary-value">
-                      {t('codex.qualityGuard.status.quarantined')} {new Set(
-                        localAccessCollection?.qualityQuarantinedAccountIds?.map((id) =>
-                          localAccessState?.serviceMembers?.find((member) => member.accountId === id)?.sourceAccountId
-                            ?? localAccessCollection.officialAccountSourceIds?.[id] ?? id),
-                      ).size}
-                    </span>
-                  )}
                 </button>
               )}
   
