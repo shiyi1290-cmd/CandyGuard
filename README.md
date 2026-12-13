@@ -2,18 +2,17 @@
 
 面向 **Windows x64** 的独立外置辅助工具，配合正式版 Cockpit Tools 使用，对 Codex API 服务池中的账号进行糖果题检测，并支持按需仅监测或自动移出异常账号、恢复后加回。
 
-> **项目说明**
-> - 本仓库（`shiyi1290-cmd/cockpit-tools`）是原版 [`jlcodes99/cockpit-tools`](https://github.com/jlcodes99/cockpit-tools) 的**非官方** fork。
-> - CandyGuard 3.2.1 是**独立外置程序**，**不替换原版 Cockpit，也不再需要旧内置版**。
-> - 仓库根目录仍保留原版源码，原版中文说明已移至 [`README.cockpit.md`](https://github.com/shiyi1290-cmd/cockpit-tools/blob/main/README.cockpit.md)。
-
 ## 直接下载（Windows x64）
 
-- **下载便携版 ZIP**：[CandyGuard-3.2.1-Windows-x64.zip](https://github.com/shiyi1290-cmd/cockpit-tools/releases/download/candyguard-v3.2.1/CandyGuard-3.2.1-Windows-x64.zip)
-- **版本发布页**：[candyguard-v3.2.1 Release](https://github.com/shiyi1290-cmd/cockpit-tools/releases/tag/candyguard-v3.2.1)
+- **下载便携版 ZIP**：[CandyGuard-3.2.1-Windows-x64.zip](https://github.com/shiyi1290-cmd/CandyGuard/releases/download/candyguard-v3.2.1/CandyGuard-3.2.1-Windows-x64.zip)
+- **版本发布页**：[candyguard-v3.2.1 Release](https://github.com/shiyi1290-cmd/CandyGuard/releases/tag/candyguard-v3.2.1)
 - **ZIP SHA256**：`E39AFA11E697107F930843270DA1B06F4963C6CF9A01CA14CC8A0FEB8110C419`
 
 > **新手注意**：请直接点击上方链接下载已打包的 ZIP，**不要点击 GitHub 页面右上角绿色 `Code` 按钮里的 `Download ZIP`**——那是源码压缩包，解压后没有可直接运行的 `CandyGuard.exe`。
+
+> **项目说明**
+> - CandyGuard 是独立外置工具，**无需替换原版 Cockpit，也不再需要旧内置版**。
+> - 本仓库 [shiyi1290-cmd/CandyGuard](https://github.com/shiyi1290-cmd/CandyGuard) 是 [jlcodes99/cockpit-tools](https://github.com/jlcodes99/cockpit-tools) 的非官方 fork。主分支只展示 CandyGuard，原版源码保留在[开发分支](https://github.com/shiyi1290-cmd/CandyGuard/tree/feat/codex-quality-guard)，另可查看[原版中文说明](https://github.com/shiyi1290-cmd/CandyGuard/blob/candyguard-v3.2.1/README.cockpit.md)。
 
 ## 运行依赖
 
