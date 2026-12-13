@@ -72,7 +72,11 @@ interface ServiceModeFlight { identity: string; request: Promise<CodexLocalAcces
 export interface ChatGptPlanServiceModeOptions { intent: 'join' | 'switch' }
 /** Membership is always the source account; optional read models confirm its current channel. */
 export function isChatGptPlanServiceModeApplied(state: CodexLocalAccessState, sourceId: string, mode: 'codex' | 'official', registrationId?: string): boolean {
-  if (!state.collection?.accountIds.includes(sourceId) || state.collection.pausedAccountIds?.includes(sourceId)) return false;
+  if (
+    !state.collection?.accountIds.includes(sourceId) ||
+    state.collection.pausedAccountIds?.includes(sourceId) ||
+    state.collection.qualityQuarantinedAccountIds?.includes(sourceId)
+  ) return false;
   if (mode === 'official' && !registrationId) return false;
   const bindings = state.collection.officialAccountBindings;
   if (bindings !== undefined && (mode === 'official' ? bindings[sourceId] !== registrationId : Boolean(bindings[sourceId]))) return false;

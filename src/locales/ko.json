@@ -7175,6 +7175,101 @@
       "legacyReasonQuota": "잔여량 부족",
       "legacyReasonManual": "수동 초기화",
       "legacyReasonCheck": "백그라운드 확인"
+    },
+    "qualityGuard": {
+      "title": "캔디 품질 가드",
+      "desc": "활성 OAuth 및 ChatGPT Plan 멤버를 캔디 추론 문제로 주기 점검하여 연속 오답 시 자동 격리하고 정답 회복 시 자동으로 복귀시킵니다.",
+      "enabledLabel": "자동 캔디 순찰",
+      "modeLabel": "가드 모드",
+      "modes": {
+        "auto_quarantine": "이상 확정 시 자동 격리",
+        "monitor_only": "모니터링만 (격리 없이 알림)"
+      },
+      "probeModelLabel": "프로브 모델",
+      "customModelOption": "사용자 지정 모델…",
+      "customModelPlaceholder": "모델 ID 입력",
+      "applyCustomModel": "적용",
+      "reasoningEffortLabel": "추론 강도",
+      "patrolIntervalLabel": "순찰 주기",
+      "patrolIntervals": {
+        "60": "1시간마다",
+        "180": "3시간마다",
+        "360": "6시간마다",
+        "720": "12시간마다"
+      },
+      "status": {
+        "healthy": "캔디 정상",
+        "suspected": "확인 대기",
+        "observing": "복귀 관찰",
+        "quarantined": "품질 격리",
+        "untested": "미검사"
+      },
+      "verdict": {
+        "passed": "통과",
+        "failed": "품질 저하",
+        "format_warn": "형식 경고",
+        "inconclusive": "판정 보류",
+        "transport_error": "전송 오류"
+      },
+      "triggers": {
+        "patrol": "정기 순찰",
+        "confirm_suspected": "의심 재검사",
+        "quarantine_retest": "격리 재검사",
+        "observation": "관찰 검사",
+        "manual": "수동 검사"
+      },
+      "warnings": {
+        "lastAvailablePreserved": "마지막 가용 계정 유지됨",
+        "circuitBreakerTriggered": "일괄 차단기 작동 중",
+        "monitorOnlyDegraded": "모니터링 전용: 품질 저하 감지됨",
+        "gatewaySyncFailed": "게이트웨이 동기화 실패, 자동 재시도 중"
+      },
+      "dailyBudget": "오늘 {{used}} / {{budget}}회",
+      "probingAccount": "{{account}} 검사 중…",
+      "queuedCount": "대기 {{count}}개",
+      "circuitBreakerBanner": "단시간 다수 이상 감지로 일괄 자동 격리가 일시 중지되었습니다({{countdown}} 후 재개).",
+      "probeAllAction": "전체 즉시 점검",
+      "probeQuarantinedAction": "격리 계정 재검사",
+      "probeNowAction": "즉시 검사",
+      "probing": "검사 중…",
+      "queued": "대기 중",
+      "restoreAction": "풀로 복구",
+      "nextProbeIn": "{{countdown}} 후 재검사",
+      "observeUntilIn": "관찰 남은 시간 {{countdown}}",
+      "recentHistoryTitle": "최근 캔디 검사 기록 ({{count}})",
+      "recentHistoryEmpty": "아직 캔디 검사 기록이 없습니다.",
+      "historyAction": "검사 증거",
+      "evidenceTitle": "캔디 검사 증거 상세",
+      "evidenceFields": {
+        "account": "계정",
+        "authMode": "인증 모드",
+        "trigger": "트리거",
+        "verdict": "판정 결과",
+        "parsedAnswer": "파싱된 답안",
+        "expectedAnswer": "정답 기준: 21 (12★+9●)",
+        "modelEffort": "모델 및 추론",
+        "latency": "지연 시간",
+        "quotaSnapshot": "할당량 스냅샷",
+        "replyExcerpt": "응답 요약",
+        "time": "검사 시각"
+      },
+      "disableModal": {
+        "title": "자동 캔디 순찰을 끄시겠습니까?",
+        "message": "현재 {{count}}개 계정이 품질 가드에 의해 자동 격리되어 있습니다. 격리를 해제하여 풀에 복귀시킬지, 격리를 유지한 채 끌지 선택하세요(수동 일시정지에는 영향 없음).",
+        "releaseAndDisable": "격리 해제 후 끄기",
+        "keepAndDisable": "격리 유지 후 끄기"
+      },
+      "poolHealthDetail": "캔디 품질 가드에 의해 자동 격리되었습니다. 백그라운드 재검사 통과 또는 수동 복구를 기다리는 중입니다.",
+      "configUpdated": "품질 가드 설정이 업데이트되었습니다",
+      "probeStarted": "캔디 검사가 완료되었습니다",
+      "poolProbeStarted": "일괄 캔디 검사가 요청되었습니다",
+      "accountRestored": "계정을 API 서비스 풀로 복구했습니다",
+      "historyEmpty": "이 계정의 검사 기록이 없습니다.",
+      "pendingSync": {
+        "quarantine": "격리 동기화 대기 중",
+        "restore": "복귀 동기화 대기 중"
+      },
+      "loadFailed": "품질 가드 상태를 불러오지 못했습니다: {{error}}"
     }
   },
   "githubCopilot": {

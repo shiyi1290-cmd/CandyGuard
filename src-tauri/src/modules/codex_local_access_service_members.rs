@@ -3,10 +3,29 @@ fn is_hidden_chatgpt_plan_member(id: &str) -> bool {
         && id.starts_with(codex_account::CHATGPT_PLAN_ACCOUNT_PREFIX)
 }
 
+fn service_account_manual_paused(collection: &CodexLocalAccessCollection, id: &str) -> bool {
+    collection.paused_account_ids.iter().any(|paused| paused == id)
+}
+
+fn service_account_quality_quarantined(collection: &CodexLocalAccessCollection, id: &str) -> bool {
+    collection.quality_quarantined_account_ids.iter().any(|entry| entry == id)
+}
+
+fn effective_paused_account_ids(collection: &CodexLocalAccessCollection) -> Vec<String> {
+    let mut seen = HashSet::new();
+    collection.account_ids.iter()
+        .chain(&collection.paused_account_ids)
+        .chain(&collection.quality_quarantined_account_ids)
+        .filter(|id| service_account_paused(collection, id) && seen.insert((*id).clone()))
+        .cloned()
+        .collect()
+}
+
 // Membership is durable user intent; routability is a separate, reversible state.
 fn service_account_paused(collection: &CodexLocalAccessCollection, id: &str) -> bool {
     is_hidden_chatgpt_plan_member(id)
-        || collection.paused_account_ids.iter().any(|paused| paused == id)
+        || service_account_manual_paused(collection, id)
+        || service_account_quality_quarantined(collection, id)
 }
 
 fn active_service_account_ids(
@@ -56,6 +75,8 @@ fn service_member_snapshot(
                 }
                 .into(),
                 paused: service_account_paused(collection, id),
+                manual_paused: service_account_manual_paused(collection, id),
+                quality_quarantined: service_account_quality_quarantined(collection, id),
             },
         )
         .collect()
@@ -199,6 +220,7 @@ pub(crate) async fn pause_official_service_binding(
                 return Ok(current.unwrap().into());
             }
             collection.official_account_bindings.remove(&source);
+            collection.quality_quarantined_account_ids.retain(|id| id != &source);
             if collection.account_ids.contains(&source)
                 && !collection.paused_account_ids.contains(&source)
             {

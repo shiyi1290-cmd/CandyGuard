@@ -7175,6 +7175,101 @@
       "legacyReasonQuota": "Quota bassa",
       "legacyReasonManual": "Ripristino manuale",
       "legacyReasonCheck": "Controllo in background"
+    },
+    "qualityGuard": {
+      "title": "Controllo Qualità Candy",
+      "desc": "Verifica periodicamente i membri OAuth e ChatGPT Plan attivi con il test Candy, isolando gli errori consecutivi e ripristinandoli al superamento.",
+      "enabledLabel": "Controllo Candy automatico",
+      "modeLabel": "Modalità di controllo",
+      "modes": {
+        "auto_quarantine": "Quarantena automatica dopo conferma",
+        "monitor_only": "Solo monitoraggio (avvisa senza isolare)"
+      },
+      "probeModelLabel": "Modello di test",
+      "customModelOption": "Modello personalizzato…",
+      "customModelPlaceholder": "Inserisci ID modello",
+      "applyCustomModel": "Applica",
+      "reasoningEffortLabel": "Livello di ragionamento",
+      "patrolIntervalLabel": "Intervallo controlli",
+      "patrolIntervals": {
+        "60": "Ogni 1 ora",
+        "180": "Ogni 3 ore",
+        "360": "Ogni 6 ore",
+        "720": "Ogni 12 ore"
+      },
+      "status": {
+        "healthy": "Candy regolare",
+        "suspected": "Sospetto",
+        "observing": "Osservazione",
+        "quarantined": "In quarantena",
+        "untested": "Non testato"
+      },
+      "verdict": {
+        "passed": "Superato",
+        "failed": "Degradato",
+        "format_warn": "Avviso formato",
+        "inconclusive": "Non conclusivo",
+        "transport_error": "Errore di rete"
+      },
+      "triggers": {
+        "patrol": "Controllo periodico",
+        "confirm_suspected": "Conferma sospetto",
+        "quarantine_retest": "Ritest quarantena",
+        "observation": "Osservazione",
+        "manual": "Test manuale"
+      },
+      "warnings": {
+        "lastAvailablePreserved": "Ultimo account attivo mantenuto",
+        "circuitBreakerTriggered": "Interruttore di sicurezza attivo",
+        "monitorOnlyDegraded": "Degradato in modalità solo monitoraggio",
+        "gatewaySyncFailed": "Sincronizzazione gateway non riuscita; nuovo tentativo automatico"
+      },
+      "dailyBudget": "Oggi {{used}} / {{budget}}",
+      "probingAccount": "Test di {{account}}…",
+      "queuedCount": "{{count}} in coda",
+      "circuitBreakerBanner": "Quarantena automatica in blocco sospesa dall’interruttore di sicurezza (riprende tra {{countdown}}).",
+      "probeAllAction": "Testa tutto il pool",
+      "probeQuarantinedAction": "Ritesta gli isolati",
+      "probeNowAction": "Testa ora",
+      "probing": "Test in corso…",
+      "queued": "In coda",
+      "restoreAction": "Ripristina nel pool",
+      "nextProbeIn": "Prossimo test tra {{countdown}}",
+      "observeUntilIn": "Osservazione {{countdown}}",
+      "recentHistoryTitle": "Test Candy recenti ({{count}})",
+      "recentHistoryEmpty": "Nessun test Candy registrato finora.",
+      "historyAction": "Prove del test",
+      "evidenceTitle": "Prove del test Candy",
+      "evidenceFields": {
+        "account": "Account",
+        "authMode": "Modalità auth",
+        "trigger": "Origine",
+        "verdict": "Esito",
+        "parsedAnswer": "Risposta estratta",
+        "expectedAnswer": "Attesa: 21 (12★+9●)",
+        "modelEffort": "Modello e livello",
+        "latency": "Latenza",
+        "quotaSnapshot": "Stato quota",
+        "replyExcerpt": "Estratto risposta",
+        "time": "Data verifica"
+      },
+      "disableModal": {
+        "title": "Disattivare il Controllo Candy?",
+        "message": "{{count}} account sono attualmente in quarantena automatica. Scegli se rilasciarli nel pool o mantenerli isolati (le pause manuali restano invariate).",
+        "releaseAndDisable": "Rilascia e disattiva",
+        "keepAndDisable": "Mantieni isolati e disattiva"
+      },
+      "poolHealthDetail": "Isolato automaticamente dal Controllo Qualità Candy. In attesa di ritest positivo o ripristino manuale.",
+      "configUpdated": "Impostazioni Controllo Qualità aggiornate",
+      "probeStarted": "Test Candy completato",
+      "poolProbeStarted": "Test Candy del pool avviato",
+      "accountRestored": "Account ripristinato nel pool API",
+      "historyEmpty": "Nessuna cronologia di test per questo account.",
+      "pendingSync": {
+        "quarantine": "Sincronizzazione quarantena in attesa",
+        "restore": "Sincronizzazione ripristino in attesa"
+      },
+      "loadFailed": "Impossibile caricare lo stato del controllo qualità: {{error}}"
     }
   },
   "githubCopilot": {

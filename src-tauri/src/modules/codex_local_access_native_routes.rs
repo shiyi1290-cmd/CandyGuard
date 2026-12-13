@@ -1501,7 +1501,9 @@ async fn native_select_route_once(
                 binding_keys
                     .iter()
                     .chain(parent_key.iter())
-                    .find_map(|key| bindings.get(key).map(|(id, _)| id.clone()))
+                    .find_map(|key| bindings.get(key)
+                        .filter(|(id, _)| !service_account_paused(&collection, id))
+                        .map(|(id, _)| id.clone()))
             })
             .flatten()
     });
@@ -1774,6 +1776,14 @@ async fn native_select_route_once(
             .await?;
     } else if route.chatgpt_plan {
         route.authorization_scope_fingerprint = Some(scope_fingerprint);
+    }
+    // A permit wait or credential refresh may span a new quarantine.
+    if caller.id != NATIVE_INTERNAL_CALLER && host.collection_override.is_none()
+        && gateway_runtime().lock().await.collection.as_ref()
+            .is_some_and(|latest| service_account_paused(latest, &route.account_id))
+    {
+        return Err(native_error(409, "account_paused", "Selected member was paused")
+            .with_local_rejected_account(route.account_id.clone()));
     }
     native_commit_routing_cursor(host, &routing_namespace, &route.account_id);
     // A settings transition invalidates old in-flight preparations too. Soft

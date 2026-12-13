@@ -7222,6 +7222,101 @@
       "legacyReasonQuota": "Kuota rendah",
       "legacyReasonManual": "Reset manual",
       "legacyReasonCheck": "Pemeriksaan latar"
+    },
+    "qualityGuard": {
+      "title": "Penjaga Kualitas Candy",
+      "desc": "Memeriksa anggota OAuth dan ChatGPT Plan aktif secara berkala dengan tugas Candy, mengisolasi kegagalan beruntun otomatis, dan memulihkan saat lolos.",
+      "enabledLabel": "Patroli Candy Otomatis",
+      "modeLabel": "Mode Penjaga",
+      "modes": {
+        "auto_quarantine": "Karantina otomatis saat gagal terkonfirmasi",
+        "monitor_only": "Pantau saja (peringatkan tanpa isolasi)"
+      },
+      "probeModelLabel": "Model Uji",
+      "customModelOption": "Model kustom…",
+      "customModelPlaceholder": "Masukkan ID model",
+      "applyCustomModel": "Terapkan",
+      "reasoningEffortLabel": "Tingkat Penalaran",
+      "patrolIntervalLabel": "Interval Patroli",
+      "patrolIntervals": {
+        "60": "Setiap 1 jam",
+        "180": "Setiap 3 jam",
+        "360": "Setiap 6 jam",
+        "720": "Setiap 12 jam"
+      },
+      "status": {
+        "healthy": "Candy Normal",
+        "suspected": "Diduga",
+        "observing": "Pemantauan",
+        "quarantined": "Karantina Kualitas",
+        "untested": "Belum Diuji"
+      },
+      "verdict": {
+        "passed": "Lolos",
+        "failed": "Gagal",
+        "format_warn": "Peringatan format",
+        "inconclusive": "Tidak meyakinkan",
+        "transport_error": "Galat transpor"
+      },
+      "triggers": {
+        "patrol": "Patroli",
+        "confirm_suspected": "Uji konfirmasi",
+        "quarantine_retest": "Uji ulang karantina",
+        "observation": "Observasi",
+        "manual": "Uji manual"
+      },
+      "warnings": {
+        "lastAvailablePreserved": "Akun aktif terakhir dipertahankan",
+        "circuitBreakerTriggered": "Pemutus arus massal aktif",
+        "monitorOnlyDegraded": "Menurun pada mode pantau saja",
+        "gatewaySyncFailed": "Sinkronisasi gateway gagal; mencoba ulang otomatis"
+      },
+      "dailyBudget": "Hari ini {{used}} / {{budget}}",
+      "probingAccount": "Menguji {{account}}…",
+      "queuedCount": "{{count}} antre",
+      "circuitBreakerBanner": "Karantina otomatis massal dijeda oleh pemutus arus (lanjut dalam {{countdown}}).",
+      "probeAllAction": "Uji Semua Pool",
+      "probeQuarantinedAction": "Uji Ulang Terisolasi",
+      "probeNowAction": "Uji Sekarang",
+      "probing": "Menguji…",
+      "queued": "Dalam Antrean",
+      "restoreAction": "Kembalikan ke Pool",
+      "nextProbeIn": "Uji ulang dalam {{countdown}}",
+      "observeUntilIn": "Observasi {{countdown}}",
+      "recentHistoryTitle": "Riwayat Uji Candy Terbaru ({{count}})",
+      "recentHistoryEmpty": "Belum ada catatan uji Candy.",
+      "historyAction": "Bukti Uji",
+      "evidenceTitle": "Bukti Uji Candy",
+      "evidenceFields": {
+        "account": "Akun",
+        "authMode": "Mode Otentikasi",
+        "trigger": "Pemicu",
+        "verdict": "Hasil",
+        "parsedAnswer": "Jawaban Terurai",
+        "expectedAnswer": "Standar: 21 (12★+9●)",
+        "modelEffort": "Model & Penalaran",
+        "latency": "Latensi",
+        "quotaSnapshot": "Cuplikan Kuota",
+        "replyExcerpt": "Cuplikan Balasan",
+        "time": "Waktu Uji"
+      },
+      "disableModal": {
+        "title": "Nonaktifkan Patroli Candy Otomatis?",
+        "message": "Saat ini ada {{count}} akun yang dikarantina otomatis. Pilih untuk mengembalikannya ke pool atau tetap mengisolasinya (jeda manual tidak terpengaruh).",
+        "releaseAndDisable": "Lepas Karantina & Nonaktifkan",
+        "keepAndDisable": "Pertahankan Karantina & Nonaktifkan"
+      },
+      "poolHealthDetail": "Diisolasi otomatis oleh Penjaga Kualitas Candy. Menunggu uji ulang latar belakang berhasil atau pemulihan manual.",
+      "configUpdated": "Pengaturan Penjaga Kualitas diperbarui",
+      "probeStarted": "Uji Candy selesai",
+      "poolProbeStarted": "Uji Candy massal diminta",
+      "accountRestored": "Akun dikembalikan ke pool layanan API",
+      "historyEmpty": "Belum ada riwayat uji untuk akun ini.",
+      "pendingSync": {
+        "quarantine": "Menunggu sinkronisasi karantina",
+        "restore": "Menunggu sinkronisasi pemulihan"
+      },
+      "loadFailed": "Gagal memuat status penjaga kualitas: {{error}}"
     }
   },
   "codebuddy": {

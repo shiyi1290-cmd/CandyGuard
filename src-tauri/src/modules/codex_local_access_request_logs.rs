@@ -2852,6 +2852,20 @@ fn load_stats_windows_and_recent_events_from_conn(
     ),
     String,
 > {
+    if request_logs_table_exists(conn).unwrap_or(false) {
+        let recent = || -> Result<Vec<(String, i64)>, SqliteError> {
+            let mut stmt = conn.prepare(
+                "SELECT account_id, MAX(timestamp) FROM request_logs WHERE timestamp >= ?1 AND account_id != '' GROUP BY account_id"
+            )?;
+            let rows = stmt.query_map([now.saturating_sub(24 * 3_600_000)], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?;
+            rows.collect()
+        };
+        if let Ok(entries) = recent() {
+            seed_quality_guard_traffic_from_map(entries);
+        }
+    }
     let (day_since, week_since, month_since) = local_calendar_window_starts(now);
     let categories_ready=conn.query_row("SELECT complete FROM request_log_maintenance WHERE name='error_category'",[],|r|r.get::<_,bool>(0)).unwrap_or(false);
     if categories_ready && REQUEST_USAGE_ROLLUP.ready(conn) {

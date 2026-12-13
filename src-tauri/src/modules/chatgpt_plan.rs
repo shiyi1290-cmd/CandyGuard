@@ -86,6 +86,20 @@ async fn access_snapshot(
     require_binding: bool,
     expected_source: Option<&str>,
 ) -> Result<(String, String), String> {
+    access_snapshot_with_timestamp(id, force, require_binding, expected_source)
+        .await.map(|(token, epoch, _)| (token, epoch))
+}
+
+pub(crate) async fn background_inference_snapshot(
+    id: &str, source: &str,
+) -> Result<(String, String, u64), String> {
+    access_snapshot_with_timestamp(id, false, true, Some(source)).await
+}
+
+// Return the timestamp from the same locked record as the actual credential.
+async fn access_snapshot_with_timestamp(
+    id: &str, force: bool, require_binding: bool, expected_source: Option<&str>,
+) -> Result<(String, String, u64), String> {
     if !AUTHORIZATION_ENABLED {
         return Err("CHATGPT_PLAN_REAUTH_REQUIRED".into());
     }
@@ -144,7 +158,7 @@ async fn access_snapshot(
         force && observed_revision == record.revision,
         now,
     ) {
-        return Ok((credentials.access_token, record.authorization_revision));
+        return Ok((credentials.access_token, record.authorization_revision, record.summary.updated_at as u64));
     }
     let response = http::token(&[
         ("grant_type", "refresh_token"),
@@ -198,7 +212,7 @@ async fn access_snapshot(
         false
     };
     let token = credentials.access_token.clone();
-    let revision = storage::blocking(move || {
+    let (revision, updated_at) = storage::blocking(move || {
         let _guard = _guard;
         record.set_credentials(&credentials)?;
         record.summary.needs_reauth = scope_error;
@@ -211,14 +225,14 @@ async fn access_snapshot(
             },
         );
         status::save_record(&record)?;
-        Ok(record.authorization_revision)
+        Ok((record.authorization_revision, record.summary.updated_at as u64))
     })
     .await?;
     status::emit_updated();
     if scope_error {
         return Err("CHATGPT_PLAN_PERMISSION_REQUIRED".into());
     }
-    Ok((token, revision))
+    Ok((token, revision, updated_at))
 }
 
 fn should_refresh(expires_at: i64, earliest: Option<i64>, force: bool, now: i64) -> bool {

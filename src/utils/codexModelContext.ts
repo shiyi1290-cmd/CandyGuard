@@ -8,13 +8,19 @@ export function getCodexModelContextTemplate(modelId: string) {
   const template = modelTemplates.models.find((entry) => entry.slug === slug);
   if (!template) return undefined;
   const { context_window, max_context_window, auto_compact_token_limit } = template;
+  const resolvedCompactLimit =
+    auto_compact_token_limit ?? deriveAutoCompactTokenLimit(context_window);
   if (!Number.isSafeInteger(context_window) || context_window <= 0 ||
       !Number.isSafeInteger(max_context_window) || max_context_window < context_window ||
-      !Number.isSafeInteger(auto_compact_token_limit) || auto_compact_token_limit <= 0 ||
-      auto_compact_token_limit >= context_window) {
+      !Number.isSafeInteger(resolvedCompactLimit) || resolvedCompactLimit <= 0 ||
+      resolvedCompactLimit >= context_window) {
     throw new Error(`Invalid context fields in codex_client_models.json: ${slug}`);
   }
-  return { context_window, max_context_window, auto_compact_token_limit };
+  return {
+    context_window,
+    max_context_window,
+    auto_compact_token_limit: resolvedCompactLimit,
+  };
 }
 
 /** 自动压缩阈值统一取上下文窗口的 90%（与 1M 档 1000000/900000 一致）。 */

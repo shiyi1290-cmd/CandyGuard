@@ -195,7 +195,7 @@ async fn native_workbuddy_delegate_selection(
     };
     workbuddy_delegate_validate_key_scope(&collection, key, config, public_model)?;
     let config = config.clone();
-    let paused = collection.paused_account_ids.clone();
+    let paused = effective_paused_account_ids(&collection);
     let (account, source) = tokio::task::spawn_blocking(move || {
         let loaded_account = codex_account::load_account(&config.provider_account_id);
         let account = loaded_account

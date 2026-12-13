@@ -1,0 +1,165 @@
+name: "🧪 Quality Guard Windows Portable Build"
+
+on:
+  push:
+    branches:
+      - "feat/codex-quality-guard"
+      - "quality-guard*"
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: "Build flavor (isolated-dev coexists with installed Cockpit Tools; production uses main app ID)"
+        required: false
+        default: "isolated-dev"
+        type: choice
+        options:
+          - "isolated-dev"
+          - "production"
+
+concurrency:
+  group: quality-guard-win64-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-windows-portable:
+    name: "🪟 Windows x64 Test & Portable EXE"
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: "📥 Checkout repository"
+        uses: actions/checkout@v4
+
+      - name: "🦀 Set up Rust"
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: "💾 Cache Rust dependencies"
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: quality-guard-win-x64
+          workspaces: ". -> target"
+          cache-workspace-crates: "false"
+
+      - name: "💾 Cache Tauri bundler tools"
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/tauri
+          key: tauri-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'package-lock.json') }}
+          restore-keys: |
+            tauri-tools-v2-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: "⚙️ Set up Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: "📦 Install frontend dependencies"
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: "🔄 Sync version & run TypeScript tests"
+        run: |
+          npm run sync-version
+          npm test
+
+      - name: "🏗️ Build production frontend assets"
+        run: npm exec -- vite build
+
+      - name: "🧪 Run Rust unit tests for codex_quality_guard"
+        run: cargo test --locked --package cockpit-tools --lib codex_quality_guard -- --nocapture
+
+      - name: "📝 Prepare Tauri override config"
+        shell: bash
+        env:
+          BUILD_FLAVOR: ${{ inputs.flavor || 'isolated-dev' }}
+        run: |
+          set -euo pipefail
+          mkdir -p .tmp
+          node -e '
+            const fs = require("node:fs");
+            const flavor = process.env.BUILD_FLAVOR || "isolated-dev";
+            const devConf = JSON.parse(fs.readFileSync("src-tauri/tauri.dev.conf.json", "utf8"));
+            const override = flavor === "production"
+              ? {
+                  build: { beforeBuildCommand: "node scripts/prepare-tauri.cjs" },
+                  bundle: { createUpdaterArtifacts: false }
+                }
+              : {
+                  ...devConf,
+                  app: {
+                    ...devConf.app,
+                    windows: devConf.app.windows.map((w) =>
+                      w.label === "main"
+                        ? { ...w, title: "Cockpit Tools Dev (Quality Guard Test)" }
+                        : w
+                    )
+                  },
+                  build: { beforeBuildCommand: "node scripts/prepare-tauri.cjs" },
+                  bundle: { createUpdaterArtifacts: false }
+                };
+            fs.writeFileSync(".tmp/tauri.quality-guard.conf.json", JSON.stringify(override, null, 2));
+          '
+
+      - name: "🧱 Build Windows Tauri application"
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/tauri.cjs build --ci --target x86_64-pc-windows-msvc --bundles nsis --config .tmp/tauri.quality-guard.conf.json
+
+      - name: "📦 Stage portable folder with isolated launcher"
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const { collectPortableFiles, findExecutable } = require("./scripts/release/build_windows_portable.cjs");
+            const releaseDir = path.resolve("target/x86_64-pc-windows-msvc/release");
+            const executablePath = findExecutable(releaseDir);
+            const files = collectPortableFiles({ releaseDir, executablePath });
+            const stageDir = path.resolve("portable-stage");
+            fs.rmSync(stageDir, { recursive: true, force: true });
+            for (const item of files) {
+              const dest = path.join(stageDir, item.archivePath);
+              fs.mkdirSync(path.dirname(dest), { recursive: true });
+              fs.copyFileSync(item.sourcePath, dest);
+            }
+            const exeName = path.basename(executablePath);
+            const launcher = [
+              "@echo off",
+              "set \"COCKPIT_TOOLS_PROFILE=dev\"",
+              "set \"COCKPIT_TOOLS_DATA_DIR=%~dp0isolated-test-data\"",
+              "set \"COCKPIT_TOOLS_API_PORT=1456\"",
+              "if not exist \"%COCKPIT_TOOLS_DATA_DIR%\" mkdir \"%COCKPIT_TOOLS_DATA_DIR%\"",
+              "start \"\" \"%~dp0" + exeName + "\"",
+              ""
+            ].join("\r\n");
+            fs.writeFileSync(path.join(stageDir, "start-isolated-test.cmd"), launcher, "ascii");
+            const readme = [
+              "Cockpit Tools Dev - Codex Candy Quality Guard Isolated Test Build",
+              "=================================================================",
+              "",
+              "1. 解压本压缩包到任意目录（例如 D:\\workspace\\qg-test\\）。",
+              "2. 直接双击运行 start-isolated-test.cmd（不要直接双击 exe，脚本会自动注入隔离环境变量）：",
+              "   - 独立进程锁 (com.jlcodes.cockpit-tools.dev)：可与本机正在运行的正式版 Cockpit Tools 同时打开并存；",
+              "   - 独立数据目录 (./isolated-test-data)：所有账号、SQLite 状态库与配置仅保存在解压目录内，绝不读写 D:\\Cockpit Tools；",
+              "   - 独立默认网关端口 (1456)：不占用正式版端口。",
+              "3. 打开窗口后进入 Codex -> 导入/登录 1~2 个测试账号 -> 进入 API 服务 -> 账号 标签页：",
+              "   - 即可看到「自动质量巡检」面板，可开关自动隔离/仅监控模式、选探测模型与推理强度、点击「立即检测」实测糖果题判分与隔离/恢复放回。",
+              ""
+            ].join("\r\n");
+            fs.writeFileSync(path.join(stageDir, "README-TEST.txt"), readme, "utf8");
+          '
+
+      - name: "📤 Upload Windows Portable Test Artifact"
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cockpit-Tools-QualityGuard-Portable-Win64
+          path: portable-stage/
+          retention-days: 14
+          if-no-files-found: error

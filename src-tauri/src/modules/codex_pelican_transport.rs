@@ -378,8 +378,61 @@ async fn pelican_chat_inner(
             on_delta,
         )
         .await
-        .map(|(output, _)| output);
+        .map(|(output, _, _)| output);
     }
+    pelican_direct_codex_chat(account_id, model, effort, prompt, false, on_delta).await.map(|output| output.chat)
+}
+
+pub(crate) struct QualityGuardProbeOutput {
+    pub chat: PelicanChatOutput,
+    pub credential_revision: Option<u64>,
+}
+
+pub(crate) async fn run_quality_guard_member_probe(
+    account_id: &str,
+    source_account_id: &str,
+    auth_mode: &str,
+    model: &str,
+    effort: &str,
+    prompt: &str,
+) -> Result<QualityGuardProbeOutput, String> {
+    timeout(PELICAN_TOTAL_TIMEOUT, async {
+        match auth_mode {
+            "official" => {
+                let authorization = prepare_official_background_authorization(source_account_id)
+                    .await?.ok_or("CHATGPT_PLAN_BINDING_REQUIRED")?;
+                let selected = gateway_runtime().lock().await.collection.as_ref().is_some_and(|c| {
+                    c.account_ids.iter().any(|id| id == account_id)
+                        && c.official_account_bindings.get(account_id).map(String::as_str)
+                            .or_else(|| account_id.strip_prefix(codex_account::CHATGPT_PLAN_ACCOUNT_PREFIX))
+                            == Some(authorization.registration_id.as_str())
+                });
+                if !selected {
+                    return Err("CHATGPT_PLAN_BINDING_MISMATCH".into());
+                }
+                run_official_background_chat(
+                    &authorization, model, effort, prompt, PELICAN_DELIVERY_INSTRUCTIONS,
+                    "pelican", |_| {},
+                ).await.map(|(chat, _, revision)| QualityGuardProbeOutput {
+                    chat, credential_revision: Some(revision),
+                })
+            }
+            "codex" => pelican_direct_codex_chat(
+                account_id, model, effort, prompt, true, |_| {},
+            ).await,
+            _ => Err("PELICAN_UNSUPPORTED_ACCOUNT".into()),
+        }
+    }).await.map_err(|_| "PELICAN_TIMEOUT".to_owned())?
+}
+
+async fn pelican_direct_codex_chat(
+    account_id: &str,
+    model: &str,
+    effort: &str,
+    prompt: &str,
+    oauth_only: bool,
+    on_delta: impl Fn(String) + Send + Sync + 'static,
+) -> Result<QualityGuardProbeOutput, String> {
     let id = account_id.to_owned();
     let runtime_handle = tokio::runtime::Handle::current();
     // Blocking disk/syscall work cannot be forcibly cancelled. Keep its permit in
@@ -407,7 +460,9 @@ async fn pelican_chat_inner(
     .await
     .map_err(|_| "PELICAN_TIMEOUT: stage=account preparation".to_string())?
     .map_err(|e| format!("Pelican account preparation: {e}"))??;
-    if account.is_api_key_auth() || account.is_web_session_auth() {
+    if account.is_api_key_auth() || account.is_web_session_auth()
+        || (oauth_only && account.is_agent_identity_auth())
+    {
         return Err("PELICAN_UNSUPPORTED_ACCOUNT".into());
     }
     let (body, mut headers) = build_pelican_request(model, effort, prompt, account_id)?;
@@ -514,7 +569,9 @@ async fn pelican_chat_inner(
         let result = pelican_consume_response(response, PELICAN_IDLE_TIMEOUT, &on_delta)
             .await
             .map_err(|error| pelican_safe_error(&account, &error))?;
-        return Ok(result);
+        return Ok(QualityGuardProbeOutput {
+            chat: result, credential_revision: Some(account.token_generation),
+        });
     }
     Err("PELICAN_STREAM_INCOMPLETE: Agent Identity task rejected after refresh".into())
 }

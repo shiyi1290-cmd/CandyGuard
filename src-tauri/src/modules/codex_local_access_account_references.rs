@@ -17,6 +17,12 @@ fn replace_collection_account_references(
             .fold(false, |changed, value| replace(value, old, new) | changed)
     }
     let mut changed = replace_list(&mut collection.account_ids, old_id, new_id);
+    for ids in [&mut collection.paused_account_ids, &mut collection.quality_quarantined_account_ids] {
+        if replace_list(ids, old_id, new_id) {
+            *ids = normalize_account_id_list(std::mem::take(ids));
+            changed = true;
+        }
+    }
     for pool in &mut collection.account_pools {
         if replace_list(&mut pool.account_ids, old_id, new_id) {
             pool.account_ids = normalize_account_id_list(std::mem::take(&mut pool.account_ids));

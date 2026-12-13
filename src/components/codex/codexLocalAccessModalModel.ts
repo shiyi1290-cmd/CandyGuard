@@ -26,6 +26,7 @@ export interface AccountPoolHealthSummary {
   missing: number;
   authError: number;
   quotaLimited: number;
+  qualityQuarantined: number;
 }
 
 export interface CustomRoutingDraftRule {
@@ -262,7 +263,7 @@ export function summarizeAccountPoolHealth(
   localAccessAccounts: CodexAccount[],
   accountIds: string[],
   state: (Pick<CodexLocalAccessState, "accountHealth" | "accountPoolHealth" | "recoverySuppressedAccountIds">
-    & { collection?: Pick<CodexLocalAccessCollection, 'pausedAccountIds' | 'officialAccountSourceIds' | 'officialAccountBindings'> | null;
+    & { collection?: Pick<CodexLocalAccessCollection, 'pausedAccountIds' | 'qualityQuarantinedAccountIds' | 'officialAccountSourceIds' | 'officialAccountBindings'> | null;
       serviceMembers?: CodexLocalAccessState['serviceMembers'] }) | null,
 ): AccountPoolHealthSummary {
   const accountById = new Map(
@@ -272,6 +273,12 @@ export function summarizeAccountPoolHealth(
     (state?.accountHealth ?? []).map((health) => [health.accountId, health]),
   );
   const paused = new Set(state?.collection?.pausedAccountIds ?? []);
+  const qualityQuarantined = new Set(state?.collection?.qualityQuarantinedAccountIds ?? []);
+  for (const member of state?.serviceMembers ?? []) {
+    if (member.qualityQuarantined) {
+      qualityQuarantined.add(member.accountId);
+    }
+  }
   // 手动恢复后仍在抑制窗口内的账号：与账号状态弹框保持一致，
   // 不再计入异常，也暂不参与“可用/异常”统计。
   const suppressedAccountIds = new Set(
@@ -304,10 +311,12 @@ export function summarizeAccountPoolHealth(
     missing: 0,
     authError: 0,
     quotaLimited: 0,
+    qualityQuarantined: 0,
   };
 
   const memberStatus = (accountId: string) => {
     if (paused.has(accountId)) return 'paused';
+    if (qualityQuarantined.has(accountId)) return 'qualityQuarantined';
     if (suppressedAccountIds.has(accountId)) {
       return 'available';
     }
@@ -341,6 +350,8 @@ export function summarizeAccountPoolHealth(
     else if (statuses.every((status) => status === 'missing')) {
       summary.missing += 1;
       summary.abnormal += 1;
+    } else if (statuses.includes('qualityQuarantined')) {
+      summary.qualityQuarantined += 1;
     } else if (statuses.includes('cooldown')) summary.cooldown += 1;
     else if (statuses.includes('quotaLimited')) summary.quotaLimited += 1;
     else if (statuses.includes('authError')) {

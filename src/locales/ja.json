@@ -7175,6 +7175,101 @@
       "legacyReasonQuota": "残量低下",
       "legacyReasonManual": "手動リセット",
       "legacyReasonCheck": "バックグラウンド確認"
+    },
+    "qualityGuard": {
+      "title": "キャンディ品質ガード",
+      "desc": "稼働中の OAuth / ChatGPT Plan メンバーをキャンディ推論問題で定期巡回し、連続誤答時は自動隔離、正答復帰で自動再参加します。",
+      "enabledLabel": "自動キャンディ巡回",
+      "modeLabel": "ガードモード",
+      "modes": {
+        "auto_quarantine": "異常確定時に自動隔離",
+        "monitor_only": "監視のみ（隔離せず通知）"
+      },
+      "probeModelLabel": "プローブモデル",
+      "customModelOption": "カスタムモデル…",
+      "customModelPlaceholder": "モデル ID を入力",
+      "applyCustomModel": "適用",
+      "reasoningEffortLabel": "推論レベル",
+      "patrolIntervalLabel": "巡回間隔",
+      "patrolIntervals": {
+        "60": "1時間ごと",
+        "180": "3時間ごと",
+        "360": "6時間ごと",
+        "720": "12時間ごと"
+      },
+      "status": {
+        "healthy": "キャンディ正常",
+        "suspected": "要確認",
+        "observing": "復帰観察中",
+        "quarantined": "品質隔離中",
+        "untested": "未検査"
+      },
+      "verdict": {
+        "passed": "合格",
+        "failed": "品質低下",
+        "format_warn": "形式警告",
+        "inconclusive": "判定不能",
+        "transport_error": "通信エラー"
+      },
+      "triggers": {
+        "patrol": "定期巡回",
+        "confirm_suspected": "確認再検査",
+        "quarantine_retest": "隔離再検査",
+        "observation": "観察検査",
+        "manual": "手動検査"
+      },
+      "warnings": {
+        "lastAvailablePreserved": "最後の利用可能アカウントを保持",
+        "circuitBreakerTriggered": "一括サーキットブレーカー発動中",
+        "monitorOnlyDegraded": "監視モード：品質低下を検出",
+        "gatewaySyncFailed": "ゲートウェイ同期に失敗しました（自動再試行します）"
+      },
+      "dailyBudget": "本日 {{used}} / {{budget}} 回",
+      "probingAccount": "{{account}} を検査中…",
+      "queuedCount": "待機 {{count}} 件",
+      "circuitBreakerBanner": "短時間の連続異常により一括自動隔離を一時停止中（{{countdown}} 後に再開）。",
+      "probeAllAction": "全体を一括検査",
+      "probeQuarantinedAction": "隔離アカウントを再検査",
+      "probeNowAction": "今すぐ検査",
+      "probing": "検査中…",
+      "queued": "待機中",
+      "restoreAction": "プールへ戻す",
+      "nextProbeIn": "{{countdown}} 後に再検査",
+      "observeUntilIn": "観察残り {{countdown}}",
+      "recentHistoryTitle": "最近のキャンディ検査記録 ({{count}})",
+      "recentHistoryEmpty": "キャンディ検査記録はまだありません。",
+      "historyAction": "検査証拠",
+      "evidenceTitle": "キャンディ検査証拠",
+      "evidenceFields": {
+        "account": "アカウント",
+        "authMode": "認証モード",
+        "trigger": "トリガー",
+        "verdict": "判定結果",
+        "parsedAnswer": "解析された解答",
+        "expectedAnswer": "正解基準: 21 (12★+9●)",
+        "modelEffort": "モデルと推論",
+        "latency": "応答時間",
+        "quotaSnapshot": "クォータ記録",
+        "replyExcerpt": "応答抜粋",
+        "time": "検査日時"
+      },
+      "disableModal": {
+        "title": "自動キャンディ巡回を無効にしますか？",
+        "message": "現在 {{count}} 件のアカウントが品質ガードにより自動隔離されています。隔離を解除してプールに戻すか、隔離を維持して無効にするか選択してください（手動一時停止には影響しません）。",
+        "releaseAndDisable": "隔離を解除して無効化",
+        "keepAndDisable": "隔離を維持して無効化"
+      },
+      "poolHealthDetail": "キャンディ品質ガードにより自動隔離されています。再検査合格または手動復帰待ちです。",
+      "configUpdated": "品質ガード設定を更新しました",
+      "probeStarted": "キャンディ検査が完了しました",
+      "poolProbeStarted": "一括キャンディ検査を開始しました",
+      "accountRestored": "アカウントを API サービスプールに戻しました",
+      "historyEmpty": "このアカウントの検査履歴はありません。",
+      "pendingSync": {
+        "quarantine": "隔離同期待ち",
+        "restore": "復帰同期待ち"
+      },
+      "loadFailed": "品質ガード状態の読み込みに失敗しました: {{error}}"
     }
   },
   "githubCopilot": {

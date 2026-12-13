@@ -214,6 +214,14 @@ async fn native_image_route_once(
         false,
     )
     .await?;
+    if caller.id != NATIVE_INTERNAL_CALLER
+        && host.collection_override.is_none()
+        && gateway_runtime().lock().await.collection.as_ref()
+            .is_some_and(|latest| service_account_paused(latest, &route.account_id))
+    {
+        return Err(native_error(409, "account_paused", "Selected member was paused")
+            .with_local_rejected_account(route.account_id.clone()));
+    }
     native_commit_routing_cursor(host, &routing_namespace, &route.account_id);
     if let Some(permit) = image_permit {
         route.permit = Some(Arc::new((route.permit.take(), permit)));

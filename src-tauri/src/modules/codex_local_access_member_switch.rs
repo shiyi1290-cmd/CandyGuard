@@ -113,6 +113,12 @@ fn switched_chatgpt_plan_collection_intent(
                 .insert(source.id.clone(), policy);
         }
     }
+    if legacy_member || next.official_account_bindings.get(&source.id)
+        != current.official_account_bindings.get(&source.id)
+    {
+        next.quality_quarantined_account_ids
+            .retain(|id| id != &source.id && Some(id.as_str()) != projection_id);
+    }
     if legacy_member {
         if let Some(projection) = projection_id {
             next.official_account_source_ids

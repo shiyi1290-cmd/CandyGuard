@@ -7175,6 +7175,101 @@
       "legacyReasonQuota": "低額度使用",
       "legacyReasonManual": "手動重設",
       "legacyReasonCheck": "背景檢查"
+    },
+    "qualityGuard": {
+      "title": "糖果品質守護（自動測降智與恢復）",
+      "desc": "使用糖果推理題低頻巡檢活躍 OAuth 與 ChatGPT Plan 成員；連續兩次算錯自動隔離，重測算對後立即自動加回服務池。",
+      "enabledLabel": "自動糖果巡檢",
+      "modeLabel": "守護模式",
+      "modes": {
+        "auto_quarantine": "確認異常後自動隔離",
+        "monitor_only": "僅監控提醒（不自動隔離）"
+      },
+      "probeModelLabel": "探測模型",
+      "customModelOption": "自訂模型…",
+      "customModelPlaceholder": "輸入模型 ID",
+      "applyCustomModel": "套用",
+      "reasoningEffortLabel": "推理檔位",
+      "patrolIntervalLabel": "巡檢週期",
+      "patrolIntervals": {
+        "60": "每 1 小時",
+        "180": "每 3 小時",
+        "360": "每 6 小時",
+        "720": "每 12 小時"
+      },
+      "status": {
+        "healthy": "糖果正常",
+        "suspected": "待確認",
+        "observing": "恢復觀察",
+        "quarantined": "降智隔離",
+        "untested": "未檢測"
+      },
+      "verdict": {
+        "passed": "通過",
+        "failed": "降智失敗",
+        "format_warn": "格式告警",
+        "inconclusive": "結果待定",
+        "transport_error": "傳輸異常"
+      },
+      "triggers": {
+        "patrol": "週期巡檢",
+        "confirm_suspected": "疑似複測",
+        "quarantine_retest": "隔離複測",
+        "observation": "觀察複檢",
+        "manual": "手動檢測"
+      },
+      "warnings": {
+        "lastAvailablePreserved": "已保留最後可用帳號",
+        "circuitBreakerTriggered": "已觸發熔斷",
+        "monitorOnlyDegraded": "僅監控模式：已檢出連續降智",
+        "gatewaySyncFailed": "閘道同步失敗，稍後自動重試"
+      },
+      "dailyBudget": "今日已測 {{used}} / {{budget}} 次",
+      "probingAccount": "正在檢測 {{account}}…",
+      "queuedCount": "排隊 {{count}} 個",
+      "circuitBreakerBanner": "短時多帳號異常已觸發批次熔斷，暫緩自動隔離（{{countdown}} 後恢復）。",
+      "probeAllAction": "立即抽檢全部",
+      "probeQuarantinedAction": "複測隔離帳號",
+      "probeNowAction": "立即檢測",
+      "probing": "檢測中…",
+      "queued": "排隊中",
+      "restoreAction": "手動放回",
+      "nextProbeIn": "{{countdown}} 後複測",
+      "observeUntilIn": "觀察剩餘 {{countdown}}",
+      "recentHistoryTitle": "最近糖果檢測記錄（{{count}}）",
+      "recentHistoryEmpty": "暫無糖果檢測記錄。",
+      "historyAction": "檢測證據",
+      "evidenceTitle": "糖果檢測證據詳情",
+      "evidenceFields": {
+        "account": "帳號",
+        "authMode": "授權模式",
+        "trigger": "觸發來源",
+        "verdict": "判分結論",
+        "parsedAnswer": "解析糖果答案",
+        "expectedAnswer": "標準正解：21 (12★+9●)",
+        "modelEffort": "模型與推理",
+        "latency": "耗時",
+        "quotaSnapshot": "配額快照",
+        "replyExcerpt": "回覆摘要",
+        "time": "檢測時間"
+      },
+      "disableModal": {
+        "title": "關閉自動糖果巡檢？",
+        "message": "目前仍有 {{count}} 個帳號處於品質守護自動隔離狀態。請選擇是否解除自動隔離放回服務池，或保留目前隔離（不影響手動暫停帳號）。",
+        "releaseAndDisable": "解除自動隔離並關閉",
+        "keepAndDisable": "保留隔離並關閉"
+      },
+      "poolHealthDetail": "已被糖果品質守護自動隔離，等待背景複測通過或手動放回服務池。",
+      "configUpdated": "品質守護設定已更新",
+      "probeStarted": "糖果檢測已完成",
+      "poolProbeStarted": "已觸發批次糖果檢測",
+      "accountRestored": "已將帳號放回 API 服務池",
+      "historyEmpty": "該帳號暫無糖果檢測記錄。",
+      "pendingSync": {
+        "quarantine": "待同步隔離",
+        "restore": "待同步放回"
+      },
+      "loadFailed": "載入品質守護狀態失敗：{{error}}"
     }
   },
   "githubCopilot": {

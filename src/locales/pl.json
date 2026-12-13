@@ -7175,6 +7175,101 @@
       "legacyReasonQuota": "Niski limit",
       "legacyReasonManual": "Reset ręczny",
       "legacyReasonCheck": "Sprawdzenie w tle"
+    },
+    "qualityGuard": {
+      "title": "Strażnik Jakości Candy",
+      "desc": "Okresowo sprawdza aktywne konta OAuth i ChatGPT Plan zadaniem Candy, automatycznie izoluje kolejne błędy i przywraca je po poprawnym wyniku.",
+      "enabledLabel": "Automatyczny patrol Candy",
+      "modeLabel": "Tryb strażnika",
+      "modes": {
+        "auto_quarantine": "Automatyczna kwarantanna po potwierdzeniu błędu",
+        "monitor_only": "Tylko monitorowanie (ostrzeżenie bez izolacji)"
+      },
+      "probeModelLabel": "Model testowy",
+      "customModelOption": "Własny model…",
+      "customModelPlaceholder": "Wpisz ID modelu",
+      "applyCustomModel": "Zastosuj",
+      "reasoningEffortLabel": "Poziom rozumowania",
+      "patrolIntervalLabel": "Interwał patrolu",
+      "patrolIntervals": {
+        "60": "Co 1 godzinę",
+        "180": "Co 3 godziny",
+        "360": "Co 6 godzin",
+        "720": "Co 12 godzin"
+      },
+      "status": {
+        "healthy": "Candy poprawne",
+        "suspected": "Podejrzane",
+        "observing": "Obserwacja",
+        "quarantined": "Kwarantanna",
+        "untested": "Nietestowane"
+      },
+      "verdict": {
+        "passed": "Zaliczony",
+        "failed": "Błąd jakości",
+        "format_warn": "Ostrzeżenie formatu",
+        "inconclusive": "Niejednoznaczny",
+        "transport_error": "Błąd transportu"
+      },
+      "triggers": {
+        "patrol": "Patrol",
+        "confirm_suspected": "Test potwierdzający",
+        "quarantine_retest": "Retest kwarantanny",
+        "observation": "Obserwacja",
+        "manual": "Test ręczny"
+      },
+      "warnings": {
+        "lastAvailablePreserved": "Zachowano ostatnie sprawne konto",
+        "circuitBreakerTriggered": "Wyłącznik grupowy aktywny",
+        "monitorOnlyDegraded": "Obniżona jakość w trybie samego monitorowania",
+        "gatewaySyncFailed": "Synchronizacja bramy nie powiodła się; ponawianie automatyczne"
+      },
+      "dailyBudget": "Dziś {{used}} / {{budget}}",
+      "probingAccount": "Testowanie {{account}}…",
+      "queuedCount": "w kolejce: {{count}}",
+      "circuitBreakerBanner": "Zbiorcza autoizolacja wstrzymana przez wyłącznik bezpieczeństwa (wznowienie za {{countdown}}).",
+      "probeAllAction": "Przetestuj całą pulę",
+      "probeQuarantinedAction": "Powtórz test izolowanych",
+      "probeNowAction": "Testuj teraz",
+      "probing": "Testowanie…",
+      "queued": "W kolejce",
+      "restoreAction": "Przywróć do puli",
+      "nextProbeIn": "Kolejny test za {{countdown}}",
+      "observeUntilIn": "Obserwacja {{countdown}}",
+      "recentHistoryTitle": "Ostatnie testy Candy ({{count}})",
+      "recentHistoryEmpty": "Brak zapisanych testów Candy.",
+      "historyAction": "Dowód testu",
+      "evidenceTitle": "Szczegóły dowodu Candy",
+      "evidenceFields": {
+        "account": "Konto",
+        "authMode": "Tryb uwierzytelniania",
+        "trigger": "Źródło",
+        "verdict": "Werdykt",
+        "parsedAnswer": "Odczytana odpowiedź",
+        "expectedAnswer": "Wzorzec: 21 (12★+9●)",
+        "modelEffort": "Model i poziom",
+        "latency": "Opóźnienie",
+        "quotaSnapshot": "Migawka limitu",
+        "replyExcerpt": "Fragment odpowiedzi",
+        "time": "Czas testu"
+      },
+      "disableModal": {
+        "title": "Wyłączyć automatyczny patrol Candy?",
+        "message": "Obecnie {{count}} kont(a) jest w automatycznej kwarantannie. Wybierz, czy przywrócić je do puli, czy zachować izolację (ręczne wstrzymania nie ulegną zmianie).",
+        "releaseAndDisable": "Zwolnij kwarantannę i wyłącz",
+        "keepAndDisable": "Zachowaj kwarantannę i wyłącz"
+      },
+      "poolHealthDetail": "Automatycznie odizolowane przez Strażnika Jakości Candy. Oczekuje na udany retest lub ręczne przywrócenie.",
+      "configUpdated": "Zaktualizowano ustawienia Strażnika Jakości",
+      "probeStarted": "Test Candy zakończony",
+      "poolProbeStarted": "Zlecono test Candy dla puli",
+      "accountRestored": "Przywrócono konto do puli usługi API",
+      "historyEmpty": "Brak historii testów dla tego konta.",
+      "pendingSync": {
+        "quarantine": "Oczekuje na synchronizację kwarantanny",
+        "restore": "Oczekuje na synchronizację przywrócenia"
+      },
+      "loadFailed": "Nie udało się wczytać stanu ochrony jakości: {{error}}"
     }
   },
   "githubCopilot": {
