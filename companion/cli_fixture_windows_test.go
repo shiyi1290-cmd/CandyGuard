@@ -214,7 +214,7 @@ func TestQuotaThresholds(t *testing.T) {
 	q.AccountID = "a"
 	q.Quota.UpdatedAt = now
 	q.Quota.Status = "available"
-	q.Quota.Data.Hourly = &quotaWindow{&remaining}
+	q.Quota.Data.Hourly = &quotaWindow{RemainingPercent: &remaining}
 	if !q.canServe("a", now, nil) || q.canServe("other", now, nil) {
 		t.Fatal("identity/availability")
 	}

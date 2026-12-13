@@ -25,7 +25,7 @@ func TestPackagedTray(t *testing.T) {
 		t.Fatal("expected an absolute release path")
 	}
 	win := user.NewProc("FindWindowW")
-	name := ptr("CandyGuard.Companion.Desktop.v3.2.1")
+	name := ptr("CandyGuard.Companion.Desktop.v3.2.4")
 	lookup := func() uintptr { h, _, _ := win.Call(uintptr(unsafe.Pointer(name)), 0); return h }
 	if lookup() != 0 {
 		t.Skip("do not disturb an existing tray app")

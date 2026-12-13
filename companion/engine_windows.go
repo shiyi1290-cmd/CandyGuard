@@ -132,6 +132,7 @@ func (g *Guard) syncRoster(ctx context.Context, host appHost) map[string]discove
 	g.online = true
 	g.lastSync = at.Unix()
 	g.syncErr = ""
+	g.syncQuotaRosterLocked()
 	return live
 }
 
@@ -177,6 +178,10 @@ func (g *Guard) complete(ctx context.Context, host appHost, t task, r Result, no
 	}
 	before := *m
 	op, decision := "", ""
+	record := func() {
+		s.record(Event{At: now, ID: m.ID, Name: m.Name, Source: t.source, Result: r.Kind, Answer: r.Answer,
+			Decision: decision, Model: s.Settings.Model + " / " + s.Settings.Effort, MS: ms, Report: r.report})
+	}
 	if t.release {
 		if !m.Owned {
 			return false
@@ -207,7 +212,7 @@ func (g *Guard) complete(ctx context.Context, host appHost, t task, r Result, no
 			} else if s.Manager.Enabled && s.Settings.Mode == "auto" {
 				decision = "尚未到复测时间，仅记录，不作为移出或加回依据"
 			}
-			s.record(Event{now, m.ID, m.Name, t.source, r.Kind, r.Answer, decision, s.Settings.Model + " / " + s.Settings.Effort, ms})
+			record()
 			if g.commit(s) != nil {
 				g.online = false
 				return false
@@ -274,7 +279,7 @@ func (g *Guard) complete(ctx context.Context, host appHost, t task, r Result, no
 			m = s.member(before.ID)
 		}
 	}
-	s.record(Event{now, m.ID, m.Name, t.source, r.Kind, r.Answer, decision, s.Settings.Model + " / " + s.Settings.Effort, ms})
+	record()
 	if g.commit(s) != nil {
 		g.online = false
 		return false
@@ -300,5 +305,7 @@ func (g *Guard) step(ctx context.Context, host appHost) bool {
 }
 
 func (g *Guard) work(ctx context.Context) {
+	done := g.startQuotaReader(ctx, cachedQuota)
 	g.runWorker(ctx, cockpit{}, userDataRoot, desktopActive, desktopChanged)
+	<-done
 }

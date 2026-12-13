@@ -1,4 +1,4 @@
-param([string]$Go='go',[string]$OutDir=(Join-Path $PSScriptRoot '..\artifacts\CandyGuard-3.2.1'))
+param([string]$Go='go',[string]$OutDir=(Join-Path $PSScriptRoot '..\artifacts\CandyGuard-3.2.4'))
 $ErrorActionPreference='Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try{

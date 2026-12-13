@@ -1,12 +1,14 @@
-# 糖果守护（CandyGuard）3.2.1
+# 糖果守护（CandyGuard）3.2.4
 
 面向 **Windows x64** 的独立外置辅助工具，配合正式版 Cockpit Tools 使用，对 Codex API 服务池中的账号进行糖果题检测，并支持按需仅监测或自动移出异常账号、恢复后加回。
 
 ## 直接下载（Windows x64）
 
-- **下载便携版 ZIP**：[CandyGuard-3.2.1-Windows-x64.zip](https://github.com/shiyi1290-cmd/CandyGuard/releases/download/candyguard-v3.2.1/CandyGuard-3.2.1-Windows-x64.zip)
-- **版本发布页**：[candyguard-v3.2.1 Release](https://github.com/shiyi1290-cmd/CandyGuard/releases/tag/candyguard-v3.2.1)
-- **ZIP SHA256**：`E39AFA11E697107F930843270DA1B06F4963C6CF9A01CA14CC8A0FEB8110C419`
+日常使用只需下载下面的 **主程序 ZIP**。以后更新请认准[最新版发布页](https://github.com/shiyi1290-cmd/CandyGuard/releases/latest)。
+
+- **下载便携版 ZIP**：[CandyGuard-3.2.4-Windows-x64.zip](https://github.com/shiyi1290-cmd/CandyGuard/releases/download/candyguard-v3.2.4/CandyGuard-3.2.4-Windows-x64.zip)
+- **本版发布页**：[candyguard-v3.2.4 Release](https://github.com/shiyi1290-cmd/CandyGuard/releases/tag/candyguard-v3.2.4)
+- **ZIP SHA256**：`FEE576A0B2DCDF14F650359598747307B4EF34EA443080B4897955530FA26782`
 
 > **新手注意**：请直接点击上方链接下载已打包的 ZIP，**不要点击 GitHub 页面右上角绿色 `Code` 按钮里的 `Download ZIP`**——那是源码压缩包，解压后没有可直接运行的 `CandyGuard.exe`。
 
@@ -16,7 +18,7 @@
 
 ## 运行依赖
 
-- **原版软件**：正式版 Cockpit Tools `1.5.10`（包含原版 CLI 与 Codex 唤醒任务），并保持 Codex 平台与 API 服务开启。
+- **原版软件**：本版已在 Cockpit Tools `1.5.10` 上核对只读接口。使用时需保留原版 CLI 和 Codex 唤醒任务，并保持 Codex 平台与 API 服务开启。
 - **系统环境**：Windows x64，需要 `.NET Framework 4.7.2` 或更高版本，以及 `Microsoft Edge WebView2` 运行时。
 
 ## 快速开始
@@ -24,19 +26,26 @@
 ### 1. 首次使用（3 步）
 
 1. **完整解压，保留 `support` 文件夹**：把下载的 ZIP 完整解压到一个文件夹中，**不要单独拖出 `CandyGuard.exe`**，它必须与同目录下的 `support` 文件夹放在一起。
-2. **启动并确认连接**：保持原版 Cockpit 与 API 服务运行（可缩到托盘），双击 `CandyGuard.exe`（窗口标题应显示 `CandyGuard 3.2.1`）。等待界面显示已连接并自动识别 API 成员，无需导入账号、手动建任务、填写 Key 或修改客户端地址。
+2. **启动并确认连接**：保持原版 Cockpit 与 API 服务运行（可缩到托盘），双击 `CandyGuard.exe`（窗口标题应显示 `CandyGuard 3.2.4`）。等待界面显示已连接并自动识别 API 成员，无需导入账号、手动建任务、填写 Key 或修改客户端地址。
    - 若以前在原版手动建过同名 `CandyGuard` 唤醒任务，请先在原版核对、暂停并改名，避免重复发题。
 3. **预览后发起检测**：
    - 只测一次：点击 **立即检测** → 核对名单与预计次数 → 点击 **确认立即检测**。
    - 定时监测：点击 **开启自动检测** → 预览名单与频率 → 确认开启。
    - 仅保存设置、查看预览或运行「离线演示」都不会发出真实请求。
 
-### 2. 从旧版（3.0 / 3.1 / 3.2）升级
+### 2. 从旧版糖果守护升级
 
 1. 等待旧版当前检测结束，**右键旧版系统托盘图标 → 退出糖果守护**（无需退出原版 Cockpit）。
 2. 新旧版共用本机加密记录与运行锁，**不能同时运行**。
-3. 打开新版 `CandyGuard.exe` 后，核对处理模式、账号列表与并发数再重新开启（旧版正常退出会停止自动检测）。
+3. 将新版完整解压到新文件夹，保留旧版以便回退。若使用桌面快捷方式，请把它指向新版程序。打开新版 `CandyGuard.exe` 后，核对处理模式、账号列表与并发数再重新开启（旧版正常退出会停止自动检测）。
    - 若 3.0 / 3.1 曾异常退出且留有已启用的计划、此前未设置并发数，新版默认按 `1 路串行` 保留，避免无意中提高并发。
+
+### 3. Cockpit Tools 升级后怎么检查？
+
+1. 升级前先等当前一轮结束，停止自动检测。升级后打开原版 Cockpit 和 API 服务。
+2. 下载[可选兼容检查工具（Windows x64）](https://github.com/shiyi1290-cmd/CandyGuard/releases/download/candyguard-v3.2.4/Cockpit-Compatibility-Check-Windows-x64.zip)，解压并双击 `CandyGuard-Check.exe`。工具只运行一次，不常驻；不发题、不刷新额度、不写唤醒规则，也不移出或加回成员。
+3. 工具会核对成员与账号池、缓存额度、唤醒规则、数据库字段以及原版命令列表。若提示「待核对」，先检查原版是否已启动、是否有可用成员和额度缓存。仍异常时请保留「仅监测」，并反馈原版版本和检查结果，不要发送账号文件或密钥。
+4. 检查通过只表示这些接口可读。请用「仅监测 → 立即检测」验证一次实际回传（会消耗额度），再决定是否开启自动处理。检查工具不会测试真实的成员变更。原版如调整命令或数据格式，仍可能需要更新 CandyGuard。
 
 ## 监测与账号池处理规则
 
@@ -60,10 +69,14 @@
 
 - **立即检测**：只执行一轮，不需要先开启自动检测，也不会重置或推迟常规周期。自动检测关闭时只监测，已开启时沿用当前处理方式。点击 **取消本次检测** 可保留原有的自动计划。同一时间只运行一轮。
 - **并发设置**：在「检测设置」中默认 `2 路并发`，可改为 `1 路串行`。2 路会同时向 Cockpit 提交两个不同账号的任务（例如 10 个账号分 5 组，同一账号不重复派发）。并发不增加单轮总次数，但请求更集中；「立即」指确认后提交，原版一般约 30 秒扫描一次，实际并行情况与耗时取决于原版和服务端。
-- **HTTP 429 限流处理**：收到可核实的 HTTP 429 时，本组只记录结果、不据此改动账号，取消本轮尚未发出的任务，并暂停新检测 **30 分钟**（不自动补发，已发出的请求可能仍会完成）。该冷却时间只是本工具的暂停策略，**不代表官方限额重置时间**；如遇限流请核实套餐、额度与服务端要求，勿用其他账号绕过限制。
+- **HTTP 429 处理**：收到可核实的 HTTP 429 时，本组只记录结果、不据此改动账号，取消本轮尚未发出的任务，并暂停新检测 **30 分钟**（不自动补发，已发出的请求可能仍会完成）。该冷却时间只是本工具的暂停策略，**不代表官方限额重置时间**；如遇限流请核实套餐、额度与服务端要求，勿用其他账号绕过限制。
 - **请求用量**：本工具不设每日检测次数上限。默认每 6 小时一轮，以 10 个可检测账号为例，常规约 40 次/天（新增账号、复测、立即检测另计）。真实检测会消耗对应账号的额度，原服务的限流和额度限制同样有效。
 
 ## 判分与结果说明
+
+- **剩余额度**：显示短周期和周剩余百分比。首次同步、点击「同步成员」或提交一组自动／立即检测时，只读取原版的本地缓存，不额外联网刷新。灰色数值表示旧数据，「—」表示暂无有效数据，不等于 0%。
+- **上次结果**：「正确」「错误」「未判定」。点「错误」核对答案；点「未判定」或「检测记录」里的异常结果，查看脱敏后的报错、HTTP 状态码（如有）和处理说明。没有收到回包时会说明原因，不会当作答错。
+- **旧版异常**：点击时只读查找 Cockpit 历史；已清理或无法唯一匹配的记录不补写报错。HTTP 429 本身不能区分额度不足与请求过频。
 
 - 检测题参考解为 `21 颗（12 颗五角星、9 颗圆形）`。
 - **HTTP 429、认证问题、超时、格式错误、结论冲突均不算答错**；进度条的已收数量包含异常，不等于通过数量，详情请在「检测记录」查看。
@@ -89,4 +102,15 @@
 - **构建行为与输出**：
   - `companion\desktop\build.ps1` 会在首次构建时从 NuGet 自动下载并校验 `Microsoft.Web.WebView2 1.0.4370.26`（SHA256 校验，默认缓存到 `.tmp\cg3-shell`），提取所需文件到输出目录的 `support\`，再编译 `support\CandyGuard.UI.exe` 并复制其配置文件。
   - `companion\build.ps1` 随后执行 `go test`、`go vet` 并编译 `CandyGuard.exe`，附带 `Go-LICENSE.txt` 与 `使用说明.txt`。
-  - 默认输出目录为 `artifacts\CandyGuard-3.2.1`（可通过 `-OutDir` 指定新的输出目录）。
+  - 默认输出目录为 `artifacts\CandyGuard-3.2.4`（可通过 `-OutDir` 指定新的输出目录）。
+
+### 兼容性回归检查
+
+主分支中 `companion/` 或检查工作流发生变化时，[Windows 检查](https://github.com/shiyi1290-cmd/CandyGuard/actions/workflows/candyguard-windows.yml) 会运行模拟 CLI、规则、调度和本地数据库测试，并分别编译主程序及兼容工具。也可在 Actions 页面手动触发。它不读取个人账号，不能代替新版本 Cockpit 实机验证。
+
+在 `companion/` 目录构建可选工具：
+
+```powershell
+go test -tags candyguard_check -count=1 -run '^TestCompatibility' ./...
+go build -tags candyguard_check -trimpath -buildvcs=false -ldflags '-s -w -H=windowsgui' -o ..\artifacts\CandyGuard-Check.exe .
+```

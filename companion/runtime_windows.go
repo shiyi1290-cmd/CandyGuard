@@ -24,6 +24,10 @@ var validRunID = regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,128}$`)
 var errRunState = errors.New("暂时无法核对原版任务执行状态")
 
 func readRunStatus(ctx context.Context, root, taskID string) (runStatus, error) {
+	return readRun(ctx, root, taskID, nil)
+}
+
+func readRun(ctx context.Context, root, taskID string, failure *string) (runStatus, error) {
 	var empty runStatus
 	if err := ctx.Err(); err != nil {
 		return empty, err
@@ -53,8 +57,7 @@ func readRunStatus(ctx context.Context, root, taskID string) (runStatus, error) 
 	if len(rows) == 0 {
 		return empty, nil
 	}
-	// Exclude lastMessage (may contain arbitrary private server diagnostics)
-	// and every other field from both the returned value and any errors.
+	// Never attach lastMessage to the run status used by the scheduler.
 	var s runStatus
 	if len(rows) != 1 || json.Unmarshal(rows[0].Payload, &s) != nil {
 		return empty, errRunState
@@ -75,6 +78,12 @@ func readRunStatus(ctx context.Context, root, taskID string) (runStatus, error) 
 	for _, count := range []*int{s.LastSuccessCount, s.LastFailureCount} {
 		if count != nil && (*count < 0 || *count > 1<<32-1) {
 			return empty, errRunState
+		}
+	}
+	if failure != nil && s.LastStatus == "error" {
+		var message struct{ LastMessage string }
+		if json.Unmarshal(rows[0].Payload, &message) == nil {
+			*failure = message.LastMessage
 		}
 	}
 	return s, nil

@@ -281,7 +281,7 @@ func tray(class, address string, smoke, quiet bool, g *Guard) bool {
 	}
 }
 func run(port int, smoke, quiet bool) string {
-	class := "CandyGuard.Companion.Desktop.v3.2.1"
+	class := "CandyGuard.Companion.Desktop.v3.2.4"
 	var dir string
 	if smoke {
 		class += "." + token(6)
@@ -315,7 +315,7 @@ func run(port int, smoke, quiet bool) string {
 	}
 	h, e := syscall.CreateFile(ptr(filepath.Join(dir, "running.lock")), syscall.GENERIC_READ|syscall.GENERIC_WRITE, 0, nil, syscall.OPEN_ALWAYS, syscall.FILE_ATTRIBUTE_NORMAL, 0)
 	if e != nil {
-		return "糖果守护正在运行或配置目录被占用。如已打开旧版，请等本轮结束后从托盘退出旧版，再启动 3.2.1。无需退出 Cockpit。"
+		return "糖果守护正在运行或配置目录被占用。如已打开旧版，请等本轮结束后从托盘退出旧版，再启动 3.2.4。无需退出 Cockpit。"
 	}
 	defer syscall.CloseHandle(h)
 	if smoke {

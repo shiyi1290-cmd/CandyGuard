@@ -26,6 +26,10 @@ var errHistory = errors.New("暂时无法只读访问唤醒记录，稍后会自
 var errSchema = errors.New("唤醒记录结构不匹配，请核对 Cockpit 版本")
 
 func readHistory(ctx context.Context, path string, since int64) ([]historyRow, error) {
+	return historyRange(ctx, path, since, 0)
+}
+
+func historyRange(ctx context.Context, path string, since, until int64) ([]historyRow, error) {
 	if !filepath.IsAbs(path) || filepath.Base(path) != "wakeup_history.sqlite" || since <= 0 {
 		return nil, errHistory
 	}
@@ -37,7 +41,11 @@ func readHistory(ctx context.Context, path string, since int64) ([]historyRow, e
 		return nil, errHistory
 	}
 	// The payload is only materialized for rows carrying our non-secret marker.
-	query := "SELECT id,timestamp,payload FROM history WHERE scope='codex' AND timestamp >= " + strconv.FormatInt(since, 10) +
+	window := "timestamp >= " + strconv.FormatInt(since, 10)
+	if until > 0 {
+		window += " AND timestamp < " + strconv.FormatInt(until, 10)
+	}
+	query := "SELECT id,timestamp,payload FROM history WHERE scope='codex' AND " + window +
 		" AND length(CAST(payload AS BLOB)) BETWEEN 1 AND 524288 AND instr(payload,'" + promptMarker + "')>0 ORDER BY timestamp,sequence LIMIT 301"
 	return queryHistory(ctx, path, query)
 }

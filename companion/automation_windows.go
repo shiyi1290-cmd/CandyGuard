@@ -509,6 +509,8 @@ func (g *Guard) arm(ctx context.Context, s State, targets []string, now time.Tim
 		}
 		return err
 	}
+	// Only after successful publication, for this wave (scheduled or one-shot).
+	g.requestWaveQuotas(p.Targets)
 	g.displayStage("queued", fmt.Sprintf("已提交 %d 个独立任务，等待 Cockpit 调度（通常约 30 秒）。", n), due)
 	return nil
 }
@@ -789,7 +791,8 @@ func (g *Guard) finishRound(ctx context.Context, now time.Time, problem string) 
 			if p.OneShot {
 				source = "立即检测"
 			}
-			s.record(Event{At: now.Unix(), ID: m.ID, Name: m.Name, Source: source, Result: "未判定", Decision: problem, Model: s.Settings.Model + " / " + s.Settings.Effort})
+			s.record(Event{At: now.Unix(), ID: m.ID, Name: m.Name, Source: source, Result: "未判定", Decision: problem,
+				Model: s.Settings.Model + " / " + s.Settings.Effort, Report: dispatchDiagnostic(ctx, p, *m, now.Unix())})
 		}
 		setNext(m, p, s.Settings.Interval, now.Unix())
 	}

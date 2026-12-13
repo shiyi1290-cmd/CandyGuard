@@ -103,23 +103,24 @@ func (r poolRules) assess(op string, m Member, all []Member) error {
 }
 
 type quotaInfo struct {
-	AccountID string
-	Quota     struct {
+	AccountID, Platform string
+	Quota               struct {
 		Status    string
 		UpdatedAt int64
 		Data      struct{ Hourly, Weekly *quotaWindow }
 	}
 }
-type quotaWindow struct{ RemainingPercent *int }
+type quotaWindow struct {
+	RemainingPercent *int
+	WindowMinutes    int
+	ResetAt          int64
+}
 
 func (q quotaInfo) canServe(account string, now int64, floor json.RawMessage) bool {
 	if account == "" || q.AccountID != account || q.Quota.Status != "available" {
 		return false
 	}
-	updated := q.Quota.UpdatedAt
-	if updated > 1_000_000_000_000 {
-		updated /= 1000
-	}
+	updated := quotaSeconds(q.Quota.UpdatedAt)
 	if updated <= 0 || updated > now+60 || now-updated > 24*clockHour {
 		return false
 	}

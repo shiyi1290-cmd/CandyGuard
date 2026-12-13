@@ -1,0 +1,40 @@
+name: CandyGuard Windows compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'companion/**'
+      - '.github/workflows/candyguard-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      CANDYGUARD_READ_ROSTER: "0"
+      GOTOOLCHAIN: local
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate embedded interface
+        run: node --check ui/app.js
+      - name: Test local CLI, configuration, SQLite and migration contracts
+        run: go test -count=1 -timeout 180s ./...
+      - name: Test the read-only checker against isolated fixtures
+        run: go test -tags candyguard_check -count=1 -timeout 60s -run '^TestCompatibility' ./...
+      - name: Vet the Windows companion
+        run: go vet ./...
+      - name: Build app and optional checker
+        run: |
+          go build -trimpath -buildvcs=false -ldflags '-s -w -H=windowsgui' -o "$env:RUNNER_TEMP/CandyGuard.exe" .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go build -tags candyguard_check -trimpath -buildvcs=false -ldflags '-s -w -H=windowsgui' -o "$env:RUNNER_TEMP/CandyGuard-Check.exe" .

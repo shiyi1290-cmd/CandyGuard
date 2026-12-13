@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("CandyGuard")]
 [assembly: AssemblyProduct("CandyGuard")]
-[assembly: AssemblyVersion("3.2.1.0")]
+[assembly: AssemblyVersion("3.2.4.0")]
 
 namespace CandyGuardDesktop {
     internal static class Entry {
@@ -57,7 +57,7 @@ namespace CandyGuardDesktop {
         public WindowHost(Uri address, bool selftest) {
             smoke = selftest;
             home = address;
-            Text = "糖果守护 · CandyGuard 3.2.1";
+            Text = "糖果守护 · CandyGuard 3.2.4";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;

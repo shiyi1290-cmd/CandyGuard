@@ -43,6 +43,8 @@ type Event struct {
 	At                                                int64
 	ID, Name, Source, Result, Answer, Decision, Model string
 	MS                                                int64
+	DetailID                                          string      `json:",omitempty"`
+	Report                                            *diagnostic `json:",omitempty"`
 }
 type State struct {
 	Version        int
@@ -74,6 +76,7 @@ type Guard struct {
 	clock            func() time.Time
 	startedMS        int64
 	seen             map[[32]byte]int64
+	quotas           *quotaCache
 	lastSync         int64
 	syncErr          string
 	refresh          chan struct{}
@@ -94,6 +97,11 @@ func initial() State {
 	return State{Version: 1, Settings: Settings{Model: "gpt-5.6-luna", Effort: "high", Mode: "monitor", Interval: 6, Concurrency: 2}, Members: []Member{}, History: []Event{}}
 }
 func newGuard(s State, port int, save func(State) error) *Guard {
+	// Earlier releases recorded the verdict, not a link to its diagnostic.
+	s.History = append([]Event{}, s.History...)
+	for i := range s.History {
+		s.History[i].prepareDetail()
+	}
 	for _, m := range s.Members {
 		if m.Generation > s.NextGeneration {
 			s.NextGeneration = m.Generation
@@ -275,6 +283,7 @@ func (s *State) grade(m *Member, result Result, now int64) string {
 	return "已移出，最早 30 分钟后采信复测"
 }
 func (s *State) record(e Event) {
+	e.prepareDetail()
 	s.History = append([]Event{e}, s.History...)
 	if len(s.History) > 100 {
 		s.History = s.History[:100]
@@ -351,6 +360,9 @@ func (g *Guard) change(cmd Command, now int64) error {
 		}
 		s.Settings = c
 	case "sync":
+		if g.quotas != nil {
+			g.quotas.syncAll = true
+		}
 		select {
 		case g.refresh <- struct{}{}:
 		default:
